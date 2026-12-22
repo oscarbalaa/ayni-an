@@ -25,6 +25,7 @@ jobs:
           cp .env.example .env
           sed -i "s|^AYNI_APP_KEY=.*|AYNI_APP_KEY=base64:$(head -c 32 /dev/urandom | base64)|" .env
           sed -i "s|^AYNI_SECRETO_E2E=.*|AYNI_SECRETO_E2E=$(head -c 20 /dev/urandom | od -An -tx1 | tr -d ' \n')|" .env
+          sed -i "s|^AYNI_CLAVE_INTERNA=.*|AYNI_CLAVE_INTERNA=$(head -c 20 /dev/urandom | od -An -tx1 | tr -d ' \n')|" .env
 
       - name: Revisar el panel de Linux (ShellCheck)
         run: docker run --rm -v "$PWD:/w" koalaman/shellcheck:stable -S warning /w/scripts/ayni.sh "/w/1. INICIO/AYNI.sh" /w/despliegue/gcp/desplegar.sh /w/despliegue/gcp/gke.sh /w/despliegue/aws/desplegar.sh /w/despliegue/vps/instalar.sh /w/despliegue/vps/respaldar.sh /w/despliegue/k8s/local.sh /w/despliegue/observabilidad/gcp.sh
