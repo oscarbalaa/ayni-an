@@ -51,7 +51,7 @@ if ! existe "${G[@]}" sql instances describe ayni-pg; then
         --database-flags timezone=America/Lima,random_page_cost=1.1 --deletion-protection
 fi
 existe "${G[@]}" sql databases describe ayni --instance ayni-pg || "${G[@]}" sql databases create ayni --instance ayni-pg
-"${G[@]}" sql users list --instance ayni-pg --format='value(name)' | grep -qx ayni \
+"${G[@]}" sql users list --instance ayni-pg --format='value(name)' | grep -x ayni >/dev/null \
     || "${G[@]}" sql users create ayni --instance ayni-pg --password "$CLAVE_BD"
 
 paso 'Cuentas de servicio (cada servicio con lo mínimo)'

@@ -10,7 +10,7 @@ case "${1:-}" in
 crear)
     docker run -d --name ayni-k3s --privileged --tmpfs /run --tmpfs /var/run -p 127.0.0.1:8088:80 \
         rancher/k3s:v1.34.1-k3s1 server --disable traefik --disable metrics-server --node-name ayni >/dev/null
-    until K get nodes 2>/dev/null | grep -q ' Ready'; do sleep 2; done
+    until K get nodes 2>/dev/null | grep ' Ready' >/dev/null; do sleep 2; done
     docker tag ayni-app:local ayni-academico:local
     for i in academico ia archivos suscripciones; do
         docker save "ayni-$i:local" | docker exec -i ayni-k3s ctr -n k8s.io images import - >/dev/null

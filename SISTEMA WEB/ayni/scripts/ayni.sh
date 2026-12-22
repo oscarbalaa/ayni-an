@@ -491,7 +491,7 @@ accion_pruebas() {
     done
 
     carpeta="$RAIZ/reportes/pruebas_$(date '+%Y-%m-%d_%H%M%S')"
-    cp -r "$actual" "$carpeta"
+    cp -R "$actual" "$carpeta"
     cat > "$carpeta/index.html" <<EOF
 <!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AYNI - Reporte de pruebas</title>
