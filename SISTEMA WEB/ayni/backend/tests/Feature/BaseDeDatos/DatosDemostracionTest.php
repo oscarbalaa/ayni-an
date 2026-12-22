@@ -85,9 +85,9 @@ describe('calendario relativo a hoy', function () {
     });
 
     it('no registra asistencia en el futuro, en fin de semana ni en días sin clase', function () {
-        $futuras = valor('SELECT COUNT(*) FROM sesion_clase WHERE fecha >= CURDATE()');
-        $finDeSemana = valor('SELECT COUNT(*) FROM sesion_clase WHERE WEEKDAY(fecha) >= 5');
-        $sinHorario = valor('SELECT COUNT(*) FROM sesion_clase s WHERE NOT EXISTS (SELECT 1 FROM horario h WHERE h.curso_aula_id = s.curso_aula_id AND h.dia_semana = WEEKDAY(s.fecha) + 1)');
+        $futuras = valor('SELECT COUNT(*) FROM sesion_clase WHERE fecha >= CURRENT_DATE');
+        $finDeSemana = valor('SELECT COUNT(*) FROM sesion_clase WHERE EXTRACT(ISODOW FROM fecha) > 5');
+        $sinHorario = valor('SELECT COUNT(*) FROM sesion_clase s WHERE NOT EXISTS (SELECT 1 FROM horario h WHERE h.curso_aula_id = s.curso_aula_id AND h.dia_semana = EXTRACT(ISODOW FROM s.fecha))');
         $fueraDeBimestre = valor('SELECT COUNT(*) FROM sesion_clase s JOIN subperiodo b ON b.id = s.subperiodo_id WHERE s.fecha NOT BETWEEN b.fecha_inicio AND b.fecha_fin');
 
         expect([$futuras, $finDeSemana, $sinHorario, $fueraDeBimestre])->toBe([0, 0, 0, 0]);
@@ -159,7 +159,7 @@ describe('calificaciones (RN-09)', function () {
     });
 
     it('deja actividades por entregar y por calificar en el bimestre en curso', function () {
-        $porEntregar = valor("SELECT COUNT(*) FROM evaluacion e JOIN subperiodo b ON b.id = e.subperiodo_id WHERE b.estado = 'ABIERTO' AND e.fecha_limite >= CURDATE() AND e.fecha_asignacion <= CURDATE()");
+        $porEntregar = valor("SELECT COUNT(*) FROM evaluacion e JOIN subperiodo b ON b.id = e.subperiodo_id WHERE b.estado = 'ABIERTO' AND e.fecha_limite >= CURRENT_DATE AND e.fecha_asignacion <= CURRENT_DATE");
         $porCalificar = valor("SELECT COUNT(*) FROM nota_evaluacion WHERE nota IS NULL AND estado_entrega IN ('ENTREGADO', 'TARDIO')");
 
         expect($porEntregar)->toBeGreaterThan(0)->and($porCalificar)->toBeGreaterThan(0);
@@ -174,14 +174,14 @@ describe('calificaciones (RN-09)', function () {
 
 describe('patrones para el seguimiento', function () {
     it('tiene estudiantes con riesgo de asistencia y otros con buena asistencia', function () {
-        $porcentajes = collect(DB::select("SELECT ROUND(100 * SUM(estado IN ('P', 'T', 'J')) / COUNT(*), 1) AS p FROM asistencia GROUP BY matricula_id"))->pluck('p');
+        $porcentajes = collect(DB::select("SELECT ROUND(100 * COUNT(*) FILTER (WHERE estado IN ('P', 'T', 'J')) / COUNT(*), 1) AS p FROM asistencia GROUP BY matricula_id"))->pluck('p');
 
         expect($porcentajes->filter(fn ($p) => $p < 85)->count())->toBeGreaterThanOrEqual(2)
             ->and($porcentajes->filter(fn ($p) => $p >= 95)->count())->toBeGreaterThan(80);
     });
 
     it('reproduce los casos de los mockups', function () {
-        $asistencia = fn ($apellidos) => (float) valor("SELECT ROUND(100 * SUM(a.estado IN ('P', 'T', 'J')) / COUNT(*), 1) FROM asistencia a JOIN matricula m ON m.id = a.matricula_id JOIN estudiante e ON e.id = m.estudiante_id JOIN persona p ON p.id = e.persona_id WHERE p.apellidos = ?", [$apellidos]);
+        $asistencia = fn ($apellidos) => (float) valor("SELECT ROUND(100 * COUNT(*) FILTER (WHERE a.estado IN ('P', 'T', 'J')) / COUNT(*), 1) FROM asistencia a JOIN matricula m ON m.id = a.matricula_id JOIN estudiante e ON e.id = m.estudiante_id JOIN persona p ON p.id = e.persona_id WHERE p.apellidos = ?", [$apellidos]);
 
         expect($asistencia('Quispe Mendoza'))->toBeGreaterThan(94)
             ->and($asistencia('Sáenz Palacios'))->toBeLessThan(85)
@@ -275,7 +275,7 @@ describe('reglas de los datos', function () {
             SELECT COUNT(*) FROM matricula m
             JOIN estudiante e ON e.id = m.estudiante_id JOIN persona p ON p.id = e.persona_id
             JOIN aula a ON a.id = m.aula_id JOIN grado g ON g.id = a.grado_id
-            WHERE NOT (TIMESTAMPDIFF(YEAR, p.fecha_nacimiento, m.fecha) BETWEEN IF(g.nivel = 'PRIMARIA', 5, 11) AND IF(g.nivel = 'PRIMARIA', 14, 20))");
+            WHERE NOT (EXTRACT(YEAR FROM age(m.fecha, p.fecha_nacimiento)) BETWEEN CASE WHEN g.nivel = 'PRIMARIA' THEN 5 ELSE 11 END AND CASE WHEN g.nivel = 'PRIMARIA' THEN 14 ELSE 20 END)");
 
         expect($fuera)->toBe(0);
     });

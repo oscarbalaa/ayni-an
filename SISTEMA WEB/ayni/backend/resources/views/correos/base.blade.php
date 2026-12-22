@@ -13,7 +13,7 @@
                     <tr>
                         <td style="padding:24px 28px 8px">
                             <p style="margin:0;font-size:28px;font-weight:900;color:#c65d3a">Ayni</p>
-                            <p style="margin:4px 0 0;color:#55606a;font-size:13px">{{ config('ayni.colegio') }}</p>
+                            <p style="margin:4px 0 0;color:#55606a;font-size:13px">{{ \Illuminate\Support\Facades\DB::table('institucion')->value('nombre') }}</p>
                         </td>
                     </tr>
                     <tr>

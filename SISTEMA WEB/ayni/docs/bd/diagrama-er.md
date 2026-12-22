@@ -6,26 +6,27 @@ Generado desde la base de datos con `php artisan ayni:documentar-bd`. GitHub y V
 
 ```mermaid
 erDiagram
-    usuario ||--o{ usuario : "actualizado_por"
-    usuario ||--o{ usuario : "creado_por"
     rol ||--o{ usuario : "rol_id"
+    usuario ||--o{ usuario : "creado_por"
+    usuario ||--o{ usuario : "actualizado_por"
     usuario ||--o{ auditoria : "usuario_id"
     usuario ||--o{ recuperacion_password : "usuario_id"
+    matricula ||--o{ uso_prediccion : "matricula_id"
     rol {
         bigint id PK
-        varchar codigo UK
-        varchar nombre
+        character codigo UK
+        character nombre
     }
     usuario {
         bigint id PK
         bigint rol_id FK
-        varchar username UK
-        varchar email UK
-        varchar password_hash
-        varchar estado
-        tinyint intentos_fallidos
+        character username UK
+        character email UK
+        character password_hash
+        character estado
+        smallint intentos_fallidos
         timestamp bloqueado_hasta
-        tinyint debe_cambiar_password
+        boolean debe_cambiar_password
         timestamp ultimo_acceso
         bigint creado_por FK
         bigint actualizado_por FK
@@ -35,28 +36,36 @@ erDiagram
     auditoria {
         bigint id PK
         bigint usuario_id FK
-        varchar accion
-        varchar entidad
+        character accion
+        character entidad
         bigint entidad_id
         json detalle
-        varchar ip
+        character ip
         timestamp created_at
     }
     recuperacion_password {
         bigint id PK
         bigint usuario_id FK
-        char token_hash UK
+        character token_hash UK
         timestamp expira_en
         timestamp usado_en
         timestamp created_at
     }
     captcha_desafio {
-        char id PK
-        varchar respuesta_hash
+        uuid id PK
+        character respuesta_hash
         timestamp expira_en
         timestamp usado_en
-        varchar ip
+        character ip
         timestamp created_at
+    }
+    uso_prediccion {
+        bigint matricula_id PK
+        date corte PK
+        timestamp created_at
+    }
+    matricula {
+        bigint id PK
     }
 ```
 
@@ -73,15 +82,15 @@ erDiagram
     estudiante ||--o{ apoderado : "estudiante_id"
     persona {
         bigint id PK
-        varchar tipo_documento
-        varchar numero_documento
-        varchar nombres
-        varchar apellidos
+        character tipo_documento
+        character numero_documento
+        character nombres
+        character apellidos
         date fecha_nacimiento
-        char sexo
-        varchar celular
-        varchar correo
-        varchar direccion
+        character sexo
+        character celular
+        character correo
+        character direccion
         timestamp created_at
         timestamp updated_at
     }
@@ -89,37 +98,36 @@ erDiagram
         bigint id PK
         bigint persona_id FK
         bigint usuario_id FK
-        varchar cargo
-        varchar estado
+        character cargo
+        character estado
     }
     docente {
         bigint id PK
         bigint persona_id FK
         bigint usuario_id FK
-        varchar titulo
-        varchar especialidad
+        character titulo
+        character especialidad
         date fecha_inicio_contrato
         date fecha_fin_contrato
-        varchar estado
+        character estado
     }
     estudiante {
         bigint id PK
         bigint persona_id FK
         bigint usuario_id FK
-        varchar codigo UK
+        character codigo UK
         date fecha_ingreso
-        varchar estado
-        varchar origen
+        character estado
+        character origen
     }
     apoderado {
         bigint id PK
         bigint estudiante_id FK
-        varchar nombres
-        varchar celular
-        varchar correo
-        varchar parentesco
-        tinyint es_principal
-        tinyint principal_unico
+        character nombres
+        character celular
+        character correo
+        character parentesco
+        boolean es_principal
     }
     usuario {
         bigint id PK
@@ -130,31 +138,38 @@ erDiagram
 
 ```mermaid
 erDiagram
+    archivo ||--o{ institucion : "logo_id"
     institucion {
         bigint id PK
-        varchar nombre
-        varchar codigo_modular
-        varchar ugel
-        varchar direccion
-        varchar telefono
-        varchar correo
-        decimal nota_aprobatoria
-        tinyint umbral_asistencia_alto
-        tinyint umbral_asistencia_medio
-        decimal umbral_promedio_alto
-        decimal umbral_promedio_medio
-        tinyint umbral_pendientes_alto
-        tinyint dias_cierre_bimestre
+        character nombre
+        character codigo_modular
+        character ugel
+        character direccion
+        character telefono
+        character correo
+        numeric nota_aprobatoria
+        smallint umbral_asistencia_alto
+        smallint umbral_asistencia_medio
+        numeric umbral_promedio_alto
+        numeric umbral_promedio_medio
+        smallint umbral_pendientes_alto
+        smallint dias_cierre_bimestre
         timestamp created_at
         timestamp updated_at
+        bigint logo_id FK
+        character mision
+        character idioma
     }
     escala_literal {
         bigint id PK
-        varchar codigo UK
-        varchar descripcion
-        decimal nota_minima
-        decimal nota_maxima
-        tinyint orden
+        character codigo UK
+        character descripcion
+        numeric nota_minima
+        numeric nota_maxima
+        smallint orden
+    }
+    archivo {
+        bigint id PK
     }
 ```
 
@@ -162,56 +177,55 @@ erDiagram
 
 ```mermaid
 erDiagram
-    usuario ||--o{ subperiodo : "cerrado_por"
     periodo_academico ||--o{ subperiodo : "periodo_id"
-    grado ||--o{ aula : "grado_id"
+    usuario ||--o{ subperiodo : "cerrado_por"
     periodo_academico ||--o{ aula : "periodo_id"
+    grado ||--o{ aula : "grado_id"
     seccion ||--o{ aula : "seccion_id"
     docente ||--o{ aula : "tutor_docente_id"
-    aula ||--o{ coordinacion : "aula_id"
     docente ||--o{ coordinacion : "docente_id"
-    grado ||--o{ coordinacion : "grado_id"
     periodo_academico ||--o{ coordinacion : "periodo_id"
-    aula ||--o{ matricula : "aula_id"
-    periodo_academico ||--o{ matricula : "periodo_id"
+    aula ||--o{ coordinacion : "aula_id"
+    grado ||--o{ coordinacion : "grado_id"
     estudiante ||--o{ matricula : "estudiante_id"
     usuario ||--o{ matricula : "registrado_por"
-    asignatura ||--o{ curso_aula : "asignatura_id"
+    aula ||--o{ matricula : "aula_id"
+    periodo_academico ||--o{ matricula : "periodo_id"
     aula ||--o{ curso_aula : "aula_id"
+    asignatura ||--o{ curso_aula : "asignatura_id"
     docente ||--o{ curso_aula : "docente_id"
     curso_aula ||--o{ horario : "curso_aula_id"
     periodo_academico {
         bigint id PK
-        varchar nombre UK
+        character nombre UK
         date fecha_inicio
         date fecha_fin
-        varchar estado
-        tinyint en_curso_unico UK
+        character estado
         timestamp created_at
         timestamp updated_at
     }
     subperiodo {
         bigint id PK
         bigint periodo_id FK
-        tinyint numero
-        varchar nombre
+        smallint numero
+        character nombre
         date fecha_inicio
         date fecha_fin
         date fecha_cierre_notas
-        varchar estado
+        character estado
         timestamp cerrado_en
         bigint cerrado_por FK
     }
     grado {
         bigint id PK
-        varchar nivel
-        tinyint numero
-        varchar nombre
-        tinyint orden
+        character nivel
+        smallint numero
+        character nombre
+        smallint orden
     }
     seccion {
         bigint id PK
-        varchar nombre UK
+        character nombre UK
     }
     aula {
         bigint id PK
@@ -220,16 +234,16 @@ erDiagram
         bigint seccion_id FK
         bigint tutor_docente_id FK
         smallint capacidad
-        varchar ambiente
+        character ambiente
     }
     coordinacion {
         bigint id PK
         bigint docente_id FK
         bigint periodo_id FK
-        varchar ambito
+        character ambito
         bigint aula_id FK
         bigint grado_id FK
-        varchar nivel
+        character nivel
         timestamp created_at
         timestamp updated_at
     }
@@ -239,18 +253,18 @@ erDiagram
         bigint aula_id FK
         bigint periodo_id FK
         date fecha
-        varchar estado
-        varchar motivo
+        character estado
+        character motivo
         bigint registrado_por FK
         timestamp created_at
         timestamp updated_at
     }
     asignatura {
         bigint id PK
-        varchar codigo UK
-        varchar nombre
+        character codigo UK
+        character nombre
         smallint horas_semanales
-        varchar estado
+        character estado
     }
     curso_aula {
         bigint id PK
@@ -261,10 +275,10 @@ erDiagram
     horario {
         bigint id PK
         bigint curso_aula_id FK
-        tinyint dia_semana
+        smallint dia_semana
         time hora_inicio
         time hora_fin
-        varchar ambiente
+        character ambiente
     }
     usuario {
         bigint id PK
@@ -282,45 +296,48 @@ erDiagram
 ```mermaid
 erDiagram
     usuario ||--o{ archivo : "subido_por"
-    usuario ||--o{ evaluacion : "creado_por"
     curso_aula ||--o{ evaluacion : "curso_aula_id"
     subperiodo ||--o{ evaluacion : "subperiodo_id"
     tipo_evaluacion ||--o{ evaluacion : "tipo_evaluacion_id"
-    archivo ||--o{ evaluacion_material : "archivo_id"
+    usuario ||--o{ evaluacion : "creado_por"
     evaluacion ||--o{ evaluacion_material : "evaluacion_id"
-    archivo ||--o{ entrega : "archivo_id"
+    archivo ||--o{ evaluacion_material : "archivo_id"
     evaluacion ||--o{ entrega : "evaluacion_id"
     matricula ||--o{ entrega : "matricula_id"
+    archivo ||--o{ entrega : "archivo_id"
     evaluacion ||--o{ nota_evaluacion : "evaluacion_id"
     matricula ||--o{ nota_evaluacion : "matricula_id"
     usuario ||--o{ nota_evaluacion : "registrado_por"
-    curso_aula ||--o{ calificacion_periodo : "curso_aula_id"
     matricula ||--o{ calificacion_periodo : "matricula_id"
-    usuario ||--o{ calificacion_periodo : "publicado_por"
+    curso_aula ||--o{ calificacion_periodo : "curso_aula_id"
     subperiodo ||--o{ calificacion_periodo : "subperiodo_id"
+    usuario ||--o{ calificacion_periodo : "publicado_por"
     curso_aula ||--o{ sesion_clase : "curso_aula_id"
-    usuario ||--o{ sesion_clase : "registrado_por"
     subperiodo ||--o{ sesion_clase : "subperiodo_id"
-    matricula ||--o{ asistencia : "matricula_id"
-    usuario ||--o{ asistencia : "modificado_por"
-    usuario ||--o{ asistencia : "registrado_por"
+    usuario ||--o{ sesion_clase : "registrado_por"
     sesion_clase ||--o{ asistencia : "sesion_clase_id"
+    matricula ||--o{ asistencia : "matricula_id"
+    usuario ||--o{ asistencia : "registrado_por"
+    usuario ||--o{ asistencia : "modificado_por"
     matricula ||--o{ incidencia : "matricula_id"
-    usuario ||--o{ incidencia : "registrado_por"
     tipo_incidencia ||--o{ incidencia : "tipo_incidencia_id"
+    usuario ||--o{ incidencia : "registrado_por"
+    matricula ||--o{ llamada_direccion : "matricula_id"
+    incidencia ||--o{ llamada_direccion : "incidencia_id"
+    usuario ||--o{ llamada_direccion : "registrado_por"
     tipo_evaluacion {
         bigint id PK
-        varchar nombre UK
-        varchar estado
+        character nombre UK
+        character estado
     }
     archivo {
         bigint id PK
-        varchar disco
-        varchar ruta
-        varchar nombre_original
-        varchar tipo_mime
-        int tamano_bytes
-        char hash_sha256
+        character disco
+        character ruta
+        character nombre_original
+        character tipo_mime
+        integer tamano_bytes
+        character hash_sha256
         bigint subido_por FK
         timestamp created_at
     }
@@ -329,17 +346,17 @@ erDiagram
         bigint curso_aula_id FK
         bigint subperiodo_id FK
         bigint tipo_evaluacion_id FK
-        varchar titulo
+        character titulo
         text indicaciones
         date fecha_asignacion
         date fecha_limite
-        tinyint peso
-        tinyint requiere_entrega
-        varchar estado
-        decimal puntaje_maximo
+        smallint peso
         bigint creado_por FK
         timestamp created_at
         timestamp updated_at
+        boolean requiere_entrega
+        character estado
+        numeric puntaje_maximo
     }
     evaluacion_material {
         bigint evaluacion_id PK
@@ -350,9 +367,9 @@ erDiagram
         bigint evaluacion_id FK
         bigint matricula_id FK
         bigint archivo_id FK
-        varchar estado
+        character estado
         timestamp entregada_en
-        tinyint es_tardia
+        boolean es_tardia
         timestamp created_at
         timestamp updated_at
     }
@@ -360,9 +377,9 @@ erDiagram
         bigint id PK
         bigint evaluacion_id FK
         bigint matricula_id FK
-        decimal nota
-        varchar estado_entrega
-        varchar observacion
+        numeric nota
+        character estado_entrega
+        character observacion
         bigint registrado_por FK
         timestamp created_at
         timestamp updated_at
@@ -372,8 +389,8 @@ erDiagram
         bigint matricula_id FK
         bigint curso_aula_id FK
         bigint subperiodo_id FK
-        decimal promedio
-        varchar estado
+        numeric promedio
+        character estado
         timestamp publicado_en
         bigint publicado_por FK
         timestamp cerrado_en
@@ -385,8 +402,8 @@ erDiagram
         bigint curso_aula_id FK
         bigint subperiodo_id FK
         date fecha
-        varchar tema
-        varchar estado
+        character tema
+        character estado
         bigint registrado_por FK
         timestamp created_at
         timestamp updated_at
@@ -395,8 +412,8 @@ erDiagram
         bigint id PK
         bigint sesion_clase_id FK
         bigint matricula_id FK
-        char estado
-        varchar observacion
+        character estado
+        character observacion
         bigint registrado_por FK
         bigint modificado_por FK
         timestamp created_at
@@ -404,8 +421,8 @@ erDiagram
     }
     tipo_incidencia {
         bigint id PK
-        varchar nombre UK
-        varchar descripcion
+        character nombre UK
+        character descripcion
     }
     incidencia {
         bigint id PK
@@ -413,8 +430,20 @@ erDiagram
         bigint tipo_incidencia_id FK
         bigint registrado_por FK
         date fecha
-        varchar gravedad
-        varchar descripcion
+        character gravedad
+        character descripcion
+        timestamp created_at
+        timestamp updated_at
+    }
+    llamada_direccion {
+        bigint id PK
+        bigint matricula_id FK
+        bigint incidencia_id FK
+        bigint registrado_por FK
+        date fecha
+        character motivo
+        boolean cita_apoderado
+        character acuerdo
         timestamp created_at
         timestamp updated_at
     }
@@ -437,14 +466,14 @@ erDiagram
 ```mermaid
 erDiagram
     matricula ||--o{ prediccion_riesgo : "matricula_id"
-    modelo_ml ||--o{ prediccion_riesgo : "modelo_id"
     subperiodo ||--o{ prediccion_riesgo : "subperiodo_id"
+    modelo_ml ||--o{ prediccion_riesgo : "modelo_id"
     prediccion_riesgo ||--o{ factor_riesgo : "prediccion_id"
     prediccion_riesgo ||--o{ recomendacion : "prediccion_id"
-    matricula ||--o{ alerta_estudiantil : "matricula_id"
     prediccion_riesgo ||--o{ alerta_estudiantil : "prediccion_id"
-    docente ||--o{ alerta_estudiantil : "responsable_docente_id"
+    matricula ||--o{ alerta_estudiantil : "matricula_id"
     subperiodo ||--o{ alerta_estudiantil : "subperiodo_id"
+    docente ||--o{ alerta_estudiantil : "responsable_docente_id"
     alerta_estudiantil ||--o{ intervencion : "alerta_id"
     usuario ||--o{ intervencion : "responsable_id"
     alerta_estudiantil ||--o{ historial_alerta : "alerta_id"
@@ -452,13 +481,12 @@ erDiagram
     usuario ||--o{ notificacion : "usuario_id"
     modelo_ml {
         bigint id PK
-        varchar nombre
-        varchar version
-        varchar algoritmo
+        character nombre
+        character version
+        character algoritmo
         json metricas
         timestamp fecha_entrenamiento
-        tinyint activo
-        tinyint activo_unico UK
+        boolean activo
     }
     prediccion_riesgo {
         bigint id PK
@@ -466,24 +494,24 @@ erDiagram
         bigint subperiodo_id FK
         bigint modelo_id FK
         timestamp fecha
-        decimal probabilidad
-        varchar nivel_riesgo
+        numeric probabilidad
+        character nivel_riesgo
         json features
         text resumen_texto
     }
     factor_riesgo {
         bigint id PK
         bigint prediccion_id FK
-        varchar variable
-        varchar valor
-        decimal contribucion
-        varchar descripcion
+        character variable
+        character valor
+        numeric contribucion
+        character descripcion
     }
     recomendacion {
         bigint id PK
         bigint prediccion_id FK
-        varchar descripcion
-        tinyint prioridad
+        character descripcion
+        smallint prioridad
     }
     alerta_estudiantil {
         bigint id PK
@@ -491,41 +519,39 @@ erDiagram
         bigint matricula_id FK
         bigint subperiodo_id FK
         bigint responsable_docente_id FK
-        varchar estado
-        varchar justificacion_cambio
+        character estado
+        character justificacion_cambio
         timestamp fecha_creacion
         timestamp fecha_cierre
-        tinyint activa_unica
     }
     intervencion {
         bigint id PK
         bigint alerta_id FK
         bigint responsable_id FK
-        varchar tipo
-        varchar descripcion
+        character tipo
+        character descripcion
         date fecha
-        varchar resultado
+        character resultado
         timestamp created_at
     }
     historial_alerta {
         bigint id PK
         bigint alerta_id FK
-        varchar accion
-        varchar detalle
+        character accion
+        character detalle
         bigint usuario_id FK
         timestamp fecha
     }
     alerta_administrativa {
         bigint id PK
-        varchar tipo
-        varchar severidad
-        varchar titulo
-        varchar detalle
-        varchar entidad
+        character tipo
+        character severidad
+        character titulo
+        character detalle
+        character entidad
         bigint entidad_id
-        varchar clave
-        varchar estado
-        tinyint abierta_unica
+        character clave UK
+        character estado
         timestamp resuelta_en
         timestamp created_at
         timestamp updated_at
@@ -533,10 +559,10 @@ erDiagram
     notificacion {
         bigint id PK
         bigint usuario_id FK
-        varchar tipo
-        varchar titulo
-        varchar mensaje
-        varchar enlace
+        character tipo
+        character titulo
+        character mensaje
+        character enlace
         timestamp leida_en
         timestamp created_at
     }

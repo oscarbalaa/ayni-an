@@ -3,6 +3,7 @@
 namespace App\Servicios\Estructura;
 
 use App\Servicios\Evaluacion\Calificaciones;
+use App\Servicios\Nube\Colegio;
 use App\Support\Auditoria;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -19,7 +20,7 @@ class CierreBimestres
     /** Revisa como máximo una vez por hora; con $forzar, siempre */
     public function revisar(bool $forzar = false): int
     {
-        if (! $forzar && ! Cache::add('ayni:cierre-bimestres:'.now()->format('Y-m-d-H'), true, 3600)) {
+        if (! $forzar && ! Cache::add(Colegio::clave('ayni:cierre-bimestres:'.now()->format('Y-m-d-H')), true, 3600)) {
             return 0;
         }
 

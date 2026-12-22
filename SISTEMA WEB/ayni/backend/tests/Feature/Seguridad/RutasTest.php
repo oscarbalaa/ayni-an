@@ -41,12 +41,29 @@ it('sin sesión, toda ruta protegida responde 401 y solo quedan abiertas las pú
 
     sort($publicas);
     expect($publicas)->toBe([
+        'DELETE /api/v1/interno/colegios/1',
         'GET /api/v1/calendario/actual',
+        // La raíz del portal: nombre, logo e idioma del colegio
         'GET /api/v1/health',
+        'GET /api/v1/institucion',
+        'GET /api/v1/institucion/logo',
+        // Cloud: planes y compras (404 en la versión web)
+        'GET /api/v1/nube/compras/1',
+        'GET /api/v1/nube/planes',
         'POST /api/v1/auth/ingresar',
         'POST /api/v1/auth/recuperar',
         'POST /api/v1/auth/restablecer',
         'POST /api/v1/captcha',
+        // Entre servicios: 404 en la versión web y con clave en Cloud
+        'POST /api/v1/interno/colegios',
+        'POST /api/v1/nube/compras',
+        'POST /api/v1/nube/compras/1/invitacion',
+        'POST /api/v1/nube/compras/1/pago-simulado',
+        'POST /api/v1/nube/invitaciones/activar',
+        'POST /api/v1/nube/invitaciones/reenviar',
+        'POST /api/v1/nube/invitaciones/ver',
+        'POST /api/v1/nube/registros',
+        'POST /api/v1/nube/solicitudes',
     ]);
 });
 

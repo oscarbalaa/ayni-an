@@ -1,4 +1,4 @@
-# AYNI — Especificación de requisitos (Unidad 1)
+# AYNI — Especificación de requisitos (Unidades I, II y III)
 
 | | |
 |---|---|
@@ -200,14 +200,38 @@ Funciona en la web (hosting del curso) y en local (panel `AYNI.bat` / `AYNI.sh`)
 | RF-67 | Cargar datos de demostración con fechas relativas al día de instalación | Sistema | A |
 | RF-68 | Mostrar en local los correos que el sistema enviaría (bandeja de prueba) | Profesor / Equipo | M |
 
+### 4.12 Inteligencia artificial y conducta (Unidad II)
+
+| Código | Requisito | Actor | Prioridad |
+|---|---|---|---|
+| RF-69 | Registrar llamadas a Dirección con motivo, acuerdo y cita al apoderado, y consultar cuántas tuvo cada estudiante en el año | Docente / Administrador | A |
+| RF-70 | Estimar el riesgo de cada estudiante con un modelo de IA que use asistencia, notas, conducta y llamadas a Dirección | Sistema | A |
+| RF-71 | Explicar cada predicción con los factores que suben y bajan el riesgo, y guardarla con la versión del modelo | Sistema | A |
+| RF-72 | Calcular el riesgo con el motor de reglas si la IA no está disponible | Sistema | A |
+| RF-73 | Enviar a la IA solo indicadores numéricos y rechazar cualquier dato personal | Sistema | A |
+
+### 4.13 Versión Cloud y configuración del colegio (Unidad III)
+
+| Código | Requisito | Actor | Prioridad |
+|---|---|---|---|
+| RF-74 | Configurar nombre, logo, contacto, misión e idioma del colegio y mostrarlos en la portada, el ingreso y el menú | Administrador | A |
+| RF-75 | Atender varios colegios con datos separados: ninguno ve ni cambia lo de otro | Sistema | A |
+| RF-76 | Mostrar los planes solo en la versión Cloud; la versión web no los tiene | Público | A |
+| RF-77 | Abrir una cuenta de exploración gratis con un enlace personal de un solo uso | Público | A |
+| RF-78 | Contratar, renovar o mejorar un plan con un pago simulado que no pide datos de tarjeta | Público / Administrador | A |
+| RF-79 | Aplicar los límites del plan: estudiantes, aulas, espacio y predicciones | Sistema | A |
+| RF-80 | Al vencer el plan, permitir consultar y exportar durante 40 días, avisar y luego eliminar el espacio | Sistema | M |
+| RF-81 | Guardar logos, materiales y entregas en un servicio de archivos, con objetos en la nube | Sistema | A |
+| RF-82 | Identificar cada petición con una traza y publicar el estado y las métricas de cada servicio | Sistema | A |
+
 ---
 
 ## 5. Requisitos no funcionales
 
 | Código | Categoría | Requisito |
 |---|---|---|
-| RNF-01 | Compatibilidad (hosting) | Funciona en el hosting del curso: **PHP 8.1**, MySQL 8 o MariaDB 10.6+, solo FTP, **sin SSH, sin cron y sin procesos en segundo plano** |
-| RNF-02 | Portabilidad (local) | Se instala en Windows 10 22H2+/11 y en Linux usando solo Docker; la PC no necesita PHP, Node ni MySQL |
+| RNF-01 | Compatibilidad (despliegue) | Funciona con **PHP 8.1** y **PostgreSQL 18** en dos plataformas: un VPS con Docker Compose (versión web) y Google Cloud con AWS (versión Cloud), **sin colas ni procesos en segundo plano** en el servicio académico |
+| RNF-02 | Portabilidad (local) | Se instala en Windows 10 22H2+/11 y en Linux usando solo Docker; la PC no necesita PHP, Python, Node ni PostgreSQL |
 | RNF-03 | Compatibilidad (clientes) | Funciona en las 2 últimas versiones de Chrome, Edge, Firefox y Safari, y se adapta a pantallas desde 360 px de ancho |
 | RNF-04 | Rendimiento | Con los datos demo: la API responde en < 300 ms (p95), la carga inicial en 4G es < 3 s y Lighthouse da ≥ 90 en rendimiento |
 | RNF-05 | Seguridad | Contraseñas con hash bcrypt; HTTPS en la web; token por sesión; validación en front **y** back; protección contra inyección SQL, XSS y CSRF; cabeceras de seguridad; código, configuración y archivos subidos inaccesibles desde el navegador |
@@ -215,7 +239,7 @@ Funciona en la web (hosting del curso) y en local (panel `AYNI.bat` / `AYNI.sh`)
 | RNF-07 | Usabilidad | Interfaz en español, mensajes de error claros junto a cada campo, confirmación antes de acciones destructivas y accesibilidad básica (contraste, teclado, etiquetas) |
 | RNF-08 | Mantenibilidad | Código por capas, formateado automáticamente (Pint, ESLint, Prettier), con pruebas automáticas y ≥ 80 % de cobertura en la lógica de negocio |
 | RNF-09 | Auditoría | Se registra quién y cuándo modificó usuarios, asistencia, notas, cierres y alertas |
-| RNF-10 | Datos | Codificación `utf8mb4` (ñ y tildes). Fechas y horas en hora de Lima (UTC−5, sin horario de verano); la API las envía en ISO 8601 con su desfase (`-05:00`) |
+| RNF-10 | Datos | Codificación UTF-8 (ñ y tildes). Fechas y horas en hora de Lima (UTC−5, sin horario de verano); la API las envía en ISO 8601 con su desfase (`-05:00`) |
 | RNF-11 | Preparación para la nube | Aplicación sin estado local: configuración por variables de entorno, archivos a través de un disco configurable y logs por salida estándar (para la Unidad 3) |
 | RNF-12 | Correo | Si el envío de correo falla, la operación principal no se interrumpe y el error queda registrado |
 | RNF-13 | Identidad visual | Respeta los mockups, la paleta (`palette.svg`), los logos y las mascotas Piki y Tambo |

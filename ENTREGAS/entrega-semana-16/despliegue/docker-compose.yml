@@ -1,0 +1,227 @@
+# AYNI - modo normal (el que usa el panel 1. INICIO/AYNI.bat)
+name: ayni
+
+services:
+  bd:
+    image: postgres:18
+    restart: unless-stopped
+    # Sin init, PostgreSQL es el proceso 1 y se reinicia si un control de salud vencido termina con error
+    init: true
+    # Disco SSD: con el valor por defecto recorre tablas enteras aunque haya índice
+    command: ["postgres", "-c", "random_page_cost=1.1"]
+    environment:
+      POSTGRES_DB: ${AYNI_BD_NOMBRE:-ayni}
+      POSTGRES_USER: ${AYNI_BD_USUARIO:-ayni}
+      POSTGRES_PASSWORD: ${AYNI_BD_CLAVE:?Falta AYNI_BD_CLAVE en .env}
+      TZ: America/Lima
+      PGTZ: America/Lima
+    ports:
+      - "127.0.0.1:${AYNI_PUERTO_BD:-5433}:5432"
+    volumes:
+      - ayni-pg:/var/lib/postgresql
+      - ./docker/postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -q -h 127.0.0.1 -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 10s
+      timeout: 20s
+      retries: 30
+      start_period: 30s
+
+  # Microservicio de IA: solo recibe indicadores numéricos, nunca nombres
+  ia:
+    build:
+      context: servicios
+      dockerfile: ia/Dockerfile
+    image: ayni-ia:local
+    restart: unless-stopped
+    environment:
+      AYNI_CLAVE_INTERNA: ${AYNI_CLAVE_INTERNA:?Falta AYNI_CLAVE_INTERNA en .env}
+
+  # Microservicio de archivos: carpeta en local y en el VPS; S3 en la versión Cloud
+  archivos:
+    build:
+      context: servicios
+      dockerfile: archivos/Dockerfile
+    image: ayni-archivos:local
+    restart: unless-stopped
+    environment:
+      AYNI_CLAVE_INTERNA: ${AYNI_CLAVE_INTERNA}
+    volumes:
+      - ayni-objetos:/datos
+
+  # Servicio académico: React + API de Laravel
+  app:
+    build:
+      context: .
+      dockerfile: docker/app/Dockerfile
+      target: produccion
+    image: ayni-app:local
+    restart: unless-stopped
+    depends_on:
+      bd:
+        condition: service_healthy
+      ia:
+        condition: service_healthy
+      archivos:
+        condition: service_healthy
+    environment: &entorno-app
+      APP_NAME: AYNI
+      APP_ENV: local
+      APP_KEY: ${AYNI_APP_KEY:?Falta AYNI_APP_KEY en .env}
+      APP_DEBUG: "false"
+      APP_URL: http://localhost:${AYNI_PUERTO_WEB:-5173}
+      LOG_CHANNEL: stderr
+      LOG_LEVEL: info
+      AYNI_MODO: web
+      AYNI_URL_IA: http://ia:8080
+      AYNI_URL_ARCHIVOS: http://archivos:8080
+      AYNI_CLAVE_INTERNA: ${AYNI_CLAVE_INTERNA}
+      DB_CONNECTION: pgsql
+      DB_HOST: bd
+      DB_PORT: "5432"
+      DB_DATABASE: ${AYNI_BD_NOMBRE:-ayni}
+      DB_USERNAME: ${AYNI_BD_USUARIO:-ayni}
+      DB_PASSWORD: ${AYNI_BD_CLAVE}
+      CACHE_DRIVER: file
+      SESSION_DRIVER: file
+      SESSION_LIFETIME: "60"
+      QUEUE_CONNECTION: sync
+      MAIL_MAILER: smtp
+      MAIL_HOST: mailpit
+      MAIL_PORT: "1025"
+      AYNI_SECRETO_E2E: ${AYNI_SECRETO_E2E:-}
+      # Solo se sube para la prueba de carga
+      AYNI_LIMITE_API: ${AYNI_LIMITE_API:-300}
+      AYNI_LIMITE_API_IP: ${AYNI_LIMITE_API_IP:-600}
+      MAIL_ENCRYPTION: "null"
+      MAIL_FROM_ADDRESS: no-responder@ayni.local
+      MAIL_FROM_NAME: AYNI
+    ports:
+      - "${AYNI_PUERTO_WEB:-5173}:80"
+    volumes:
+      - ayni-archivos:/var/www/ayni/backend/storage/app
+    networks:
+      default:
+        # "app" no sirve en el navegador: Chrome fuerza HTTPS en el dominio .app
+        aliases: [ayni-web]
+
+  adminer:
+    image: adminer:5
+    restart: unless-stopped
+    environment:
+      ADMINER_DEFAULT_SERVER: bd
+    ports:
+      - "127.0.0.1:${AYNI_PUERTO_ADMINER:-8080}:8080"
+
+  mailpit:
+    image: axllent/mailpit:v1.31.6
+    restart: unless-stopped
+    environment:
+      TZ: America/Lima
+    ports:
+      - "127.0.0.1:${AYNI_PUERTO_CORREO:-8025}:8025"
+
+  # Documentación de las cuatro API: docker compose --profile docs up -d swagger → http://localhost:8090
+  swagger:
+    profiles: ["docs"]
+    image: swaggerapi/swagger-ui:v5.29.0
+    environment:
+      URLS: "[{url: 'api/academico.json', name: 'Académico'}, {url: 'api/ia.json', name: 'IA'}, {url: 'api/archivos.json', name: 'Archivos'}, {url: 'api/suscripciones.json', name: 'Suscripciones'}]"
+    ports:
+      - "127.0.0.1:8090:8080"
+    volumes:
+      - ./docs/api:/usr/share/nginx/html/api:ro
+
+  # ---- Pruebas (opción 10 del panel) ----
+  pruebas-backend:
+    profiles: ["pruebas"]
+    build:
+      context: .
+      dockerfile: docker/app/Dockerfile
+      target: pruebas
+    image: ayni-pruebas:local
+    depends_on:
+      bd:
+        condition: service_healthy
+    environment:
+      <<: *entorno-app
+      APP_ENV: testing
+      LOG_CHANNEL: "null"
+      # Las pruebas NUNCA usan la base del sistema
+      DB_DATABASE: ayni_pruebas
+      AYNI_URL_IA: ""
+      AYNI_URL_ARCHIVOS: ""
+    command: ["sh", "-c", "composer check-platform-reqs --no-dev && vendor/bin/pint --test -v && php artisan test --log-junit /reportes/backend.xml"]
+    volumes:
+      - ./reportes/actual:/reportes
+
+  pruebas-servicios:
+    profiles: ["pruebas"]
+    image: python:3.13-slim
+    working_dir: /servicios
+    depends_on:
+      bd:
+        condition: service_healthy
+    environment:
+      AYNI_CARPETA_ARCHIVOS: /tmp/archivos
+      PYTHONDONTWRITEBYTECODE: "1"
+      DATABASE_URL: postgresql://${AYNI_BD_USUARIO:-ayni}:${AYNI_BD_CLAVE}@bd:5432/ayni_pruebas
+    # Cada servicio en su proceso: los tres tienen un paquete "app"
+    command: ["sh", "-c", "pip install -q pytest httpx 'moto[s3]' -r ia/requirements.txt -r archivos/requirements.txt -r suscripciones/requirements.txt && for s in ia archivos suscripciones; do python -m pytest -q -p no:cacheprovider $$s --junitxml=/reportes/servicio-$$s.xml || exit 1; done"]
+    volumes:
+      - ./servicios:/servicios:ro
+      - ./reportes/actual:/reportes
+
+  pruebas-frontend:
+    profiles: ["pruebas"]
+    image: node:22-alpine
+    working_dir: /app
+    command: ["sh", "-c", "npm ci --no-audit --no-fund && npm run lint && npm run formato:revisar && npx tsc -b && npx vitest run --maxWorkers=2 --reporter=default --reporter=junit --outputFile.junit=/reportes/frontend.xml && npm run presupuesto"]
+    volumes:
+      - ./frontend:/app
+      - ayni-frontend-modulos:/app/node_modules
+      - ./reportes/actual:/reportes
+
+  pruebas-e2e:
+    profiles: ["pruebas"]
+    image: mcr.microsoft.com/playwright:v1.64.1-noble
+    working_dir: /e2e
+    depends_on:
+      app:
+        condition: service_healthy
+    environment:
+      AYNI_URL: http://ayni-web
+      AYNI_SECRETO_E2E: ${AYNI_SECRETO_E2E:-}
+      AYNI_CORREOS_URL: http://mailpit:8025
+      CI: "1"
+      # Solo el equipo: scripts/equipo/capturas.ps1 lo activa para el manual
+      AYNI_CAPTURAS: ${AYNI_CAPTURAS:-}
+      AYNI_LENTO: ${AYNI_LENTO:-}
+    command: ["sh", "-c", "npm ci --no-audit --no-fund && npx playwright test && node lighthouse.mjs"]
+    volumes:
+      - ./e2e:/e2e
+      - ayni-e2e-modulos:/e2e/node_modules
+      - ./reportes/actual:/reportes
+      - ./docs/manual/capturas:/capturas
+
+  # Manual de usuario e instalación en Word y PDF (1. INICIO/MANUAL), desde docs/manual
+  manuales:
+    profiles: ["pruebas"]
+    image: mcr.microsoft.com/playwright:v1.64.1-noble
+    working_dir: /e2e
+    environment:
+      AYNI_DOCS: /docs
+      AYNI_SALIDA: /manual
+    command: ["sh", "-c", "(command -v pandoc >/dev/null || (apt-get update -qq && apt-get install -y -qq pandoc >/dev/null)) && npm ci --no-audit --no-fund && node manuales.mjs --revisar"]
+    volumes:
+      - ./e2e:/e2e
+      - ayni-e2e-modulos:/e2e/node_modules
+      - ./docs:/docs:ro
+      - "./1. INICIO/MANUAL:/manual"
+
+volumes:
+  ayni-pg:
+  ayni-objetos:
+  ayni-archivos:
+  ayni-frontend-modulos:
+  ayni-e2e-modulos:

@@ -4,24 +4,26 @@ namespace App\Servicios\Riesgo;
 
 use App\Servicios\Asistencia\ReportesAsistencia;
 use App\Servicios\Evaluacion\Calificaciones;
+use App\Servicios\Nube\Colegio;
+use App\Servicios\Nube\Plan;
 use App\Support\Calendario;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
 /**
- * CU-24: calcula el riesgo de los estudiantes con el modelo activo (reglas v0) y genera sus alertas.
+ * CU-24: calcula el riesgo de los estudiantes con la IA (o con las reglas v0, si no hay IA) y genera sus alertas.
  * Sin cron: se ejecuta al registrar asistencia o notas, con el botón "Recalcular" y una vez al día en el
  * primer ingreso. Todo se consulta por lotes: un recálculo del colegio son pocas consultas, no una por estudiante.
  */
 class Riesgo
 {
-    public function __construct(private readonly MotorReglas $motor, private readonly AlertasAdministrativas $administrativas) {}
+    public function __construct(private readonly MotorReglas $motor, private readonly AlertasAdministrativas $administrativas, private readonly MotorIa $ia, private readonly Indicadores $senales) {}
 
     /** Una vez al día, en el primer ingreso (RF-52) */
     public function diario(): void
     {
-        if (Cache::add('ayni:riesgo-diario:'.today()->toDateString(), true, 86_400)) {
+        if (Cache::add(Colegio::clave('ayni:riesgo-diario:'.today()->toDateString()), true, 86_400)) {
             $this->recalcular();
             $this->administrativas->sincronizar();
         }
@@ -41,8 +43,7 @@ class Riesgo
     {
         $resultado = ['evaluados' => 0, 'ALTO' => 0, 'MEDIO' => 0, 'BAJO' => 0, 'alertas' => 0];
         $bimestre = $this->bimestre($bimestreId);
-        $modelo = DB::table('modelo_ml')->where('activo', true)->value('id');
-        if (! $bimestre || ! $modelo || $matriculas === []) {
+        if (! $bimestre || $matriculas === []) {
             return $resultado;
         }
 
@@ -58,23 +59,33 @@ class Riesgo
             'umbral_asistencia_alto' => 85, 'umbral_asistencia_medio' => 90, 'umbral_promedio_alto' => 11, 'umbral_promedio_medio' => 12, 'umbral_pendientes_alto' => 3,
         ];
         $indicadores = $this->indicadores($alumnos, $bimestre);
-        $ultimas = $this->ultimasPredicciones($alumnos->keys()->all(), $bimestre->id, $modelo);
+        $ultimas = $this->ultimasPredicciones($alumnos->keys()->all(), $bimestre->id);
+        [$ia, $sinIa] = MotorIa::activo() ? $this->conIa($alumnos, $bimestre, $ultimas) : [null, null];
+        $modeloReglas = DB::table('modelo_ml')->where('nombre', 'reglas')->value('id');
         $conAlertas = $bimestre->estado === 'ABIERTO';
 
-        DB::transaction(function () use ($alumnos, $indicadores, $ultimas, $umbrales, $bimestre, $modelo, $conAlertas, &$resultado) {
+        DB::transaction(function () use ($alumnos, $indicadores, $ultimas, $umbrales, $bimestre, $ia, $sinIa, $modeloReglas, $conAlertas, &$resultado) {
             $gestor = $conAlertas ? new GestorAlertas($alumnos, $bimestre) : null;
+            $vigentes = [];
             foreach ($alumnos as $id => $alumno) {
                 $f = $indicadores[$id];
-                $r = $this->motor->evaluar($f, $umbrales);
-                $resumen = $this->resumen($f);
                 $previa = $ultimas->get($id);
-                $cambio = ! $previa || $previa->nivel_riesgo !== $r['nivel'] || (float) $previa->probabilidad !== $r['probabilidad'] || $previa->resumen_texto !== $resumen;
+                if (isset($ia['resultados'][$id])) {
+                    [$r, $modelo] = [$ia['resultados'][$id], $ia['modelo']];
+                    $f += ['senales' => $ia['senales'][$id]];
+                } elseif ($sinIa?->contains($id)) {
+                    // Sin datos para la IA, sin cupo o con predicción anterior mientras la IA vuelve: se queda como está
+                    continue;
+                } else {
+                    [$r, $modelo] = [$this->motor->evaluar($f, $umbrales), $modeloReglas];
+                }
+                $resumen = $this->resumen($f);
+                $cambio = ! $previa || $previa->modelo_id !== $modelo || $previa->nivel_riesgo !== $r['nivel'] || (float) $previa->probabilidad !== $r['probabilidad'] || $previa->resumen_texto !== $resumen;
 
                 if ($cambio) {
                     $prediccion = $this->guardar($id, $bimestre->id, $modelo, $f, $r, $resumen);
                 } else {
-                    DB::table('prediccion_riesgo')->where('id', $previa->id)->update(['fecha' => now()]);
-                    $prediccion = $previa->id;
+                    $vigentes[] = $prediccion = $previa->id;
                 }
                 $resultado['evaluados']++;
                 $resultado[$r['nivel']]++;
@@ -82,9 +93,39 @@ class Riesgo
                     $resultado['alertas']++;
                 }
             }
+            // Las que no cambiaron solo actualizan su fecha, todas juntas
+            DB::table('prediccion_riesgo')->whereIn('id', $vigentes)->update(['fecha' => now()]);
         });
 
         return $resultado;
+    }
+
+    /**
+     * Evalúa con la IA a quienes tienen datos y cupo del plan. Cada estudiante y semana cuenta una sola vez,
+     * aunque se recalcule varias veces.
+     *
+     * @return array{0: ?array, 1: Collection} resultados y matrículas que no se deben evaluar con reglas
+     */
+    private function conIa(Collection $alumnos, object $bimestre, Collection $ultimas): array
+    {
+        $corte = min(today()->toDateString(), $bimestre->fecha_fin);
+        $senales = $this->senales->al($bimestre, $corte, $alumnos->keys()->all());
+        $semana = today()->startOfWeek()->toDateString();
+        $contados = DB::table('uso_prediccion')->where('corte', $semana)->whereIn('matricula_id', $senales->keys())->pluck('matricula_id')->flip();
+        $libres = Plan::prediccionesLibres();
+        $evaluar = $senales->filter(function ($_, $id) use ($contados, &$libres) {
+            return isset($contados[$id]) || $libres === null || $libres-- > 0;
+        });
+        if ($evaluar->isEmpty()) {
+            return [null, $alumnos->keys()];
+        }
+        $r = $this->ia->evaluar($evaluar);
+        if (! $r) {
+            return [null, $ultimas->keys()];
+        }
+        DB::table('uso_prediccion')->insertOrIgnore($evaluar->keys()->map(fn ($id) => ['matricula_id' => $id, 'corte' => $semana])->all());
+
+        return [$r + ['senales' => $evaluar], $alumnos->keys()];
     }
 
     private function bimestre(?int $bimestreId): ?object
@@ -107,7 +148,7 @@ class Riesgo
         $ids = $alumnos->keys()->all();
         $asistencia = DB::table('asistencia as a')->join('sesion_clase as s', 's.id', '=', 'a.sesion_clase_id')
             ->whereIn('a.matricula_id', $ids)->where('s.subperiodo_id', $b->id)->where('s.estado', 'DEFINITIVO')
-            ->groupBy('a.matricula_id')->selectRaw("a.matricula_id, COUNT(*) as clases, SUM(a.estado = 'F') as faltas")
+            ->groupBy('a.matricula_id')->selectRaw("a.matricula_id, COUNT(*) as clases, COUNT(*) FILTER (WHERE a.estado = 'F') as faltas")
             ->get()->keyBy('matricula_id');
 
         $notas = DB::table('nota_evaluacion as n')->join('evaluacion as ev', 'ev.id', '=', 'n.evaluacion_id')
@@ -165,9 +206,9 @@ class Riesgo
         return $resultado;
     }
 
-    private function ultimasPredicciones(array $matriculas, int $bimestreId, int $modelo): Collection
+    private function ultimasPredicciones(array $matriculas, int $bimestreId): Collection
     {
-        $ultimas = DB::table('prediccion_riesgo')->where('subperiodo_id', $bimestreId)->where('modelo_id', $modelo)
+        $ultimas = DB::table('prediccion_riesgo')->where('subperiodo_id', $bimestreId)
             ->whereIn('matricula_id', $matriculas)->selectRaw('MAX(id) as id')->groupBy('matricula_id');
 
         return DB::table('prediccion_riesgo')->whereIn('id', $ultimas)->get()->keyBy('matricula_id');

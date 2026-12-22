@@ -1,0 +1,3 @@
+Repositorio: https://github.com/oscarbalaa/ayni-an
+Carpeta: SISTEMA WEB/ayni
+Instalación: README.md y docs/manual/instalacion.md

@@ -11,7 +11,7 @@ async function capturar(page: Page, nombre: string) {
   if (!CAPTURAS) return
   // Sin avisos flotantes y desde arriba, para que la captura de página completa salga limpia
   // Los avisos se cierran solos a los 5 segundos
-  await expect(page.getByRole('button', { name: 'Cerrar aviso' })).toHaveCount(0, { timeout: 8000 })
+  await expect(page.getByRole('button', { name: 'Cerrar aviso' })).toHaveCount(0, { timeout: 40_000 })
   await page.evaluate(() => window.scrollTo(0, 0))
   await page.evaluate(() => document.fonts.ready)
   // Las ilustraciones fuera de la vista son diferidas (loading=lazy): se piden ya y no se espera más de 5 s

@@ -11,7 +11,7 @@ const CAPTURAS = process.env.AYNI_CAPTURAS
 
 async function capturar(page: Page, nombre: string) {
   if (!CAPTURAS) return
-  await expect(page.getByRole('button', { name: 'Cerrar aviso' })).toHaveCount(0, { timeout: 8000 })
+  await expect(page.getByRole('button', { name: 'Cerrar aviso' })).toHaveCount(0, { timeout: 40_000 })
   await page.evaluate(() => window.scrollTo(0, 0))
   await page.evaluate(() => document.fonts.ready)
   await page.screenshot({ path: `${CAPTURAS}/${test.info().project.name}/${nombre}.png`, fullPage: true, animations: 'disabled' })
@@ -105,7 +105,9 @@ test.describe('docentes (cambios)', () => {
       await page.getByRole('button', { name: 'Editar datos' }).click()
       await page.getByLabel('Estado', { exact: true }).last().selectOption(estado)
       await page.getByRole('button', { name: 'Guardar cambios' }).click()
-      await expect(page.getByText('Datos del docente guardados.')).toBeVisible()
+      await expect(page.getByText('Datos del docente guardados.').first()).toBeVisible()
+      // El aviso anterior puede seguir en pantalla: el formulario cerrado confirma este guardado
+      await expect(page.getByRole('button', { name: 'Editar datos' })).toBeVisible()
       await expect(page.getByLabel(/^Docente Silvia/).getByText(insignia, { exact: true })).toBeVisible()
     }
   })

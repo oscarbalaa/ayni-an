@@ -18,7 +18,7 @@ class SaludController extends Controller
             'estado' => $bd['conectada'] ? 'ok' : 'sin_base_de_datos',
             'aplicacion' => config('app.name'),
             'version' => config('ayni.version'),
-            'colegio' => config('ayni.colegio'),
+            'modo' => config('ayni.modo'),
             'hora_servidor' => now()->toIso8601String(),
             'zona_horaria' => config('app.timezone'),
             'base_de_datos' => ['conectada' => $bd['conectada']],
@@ -46,7 +46,7 @@ class SaludController extends Controller
 
             return [
                 'conectada' => true,
-                'motor' => str_contains(strtolower($version), 'mariadb') ? 'MariaDB' : 'MySQL',
+                'motor' => 'PostgreSQL',
                 'version' => $version,
             ];
         } catch (Throwable) {

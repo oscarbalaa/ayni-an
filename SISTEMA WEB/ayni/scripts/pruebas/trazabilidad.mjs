@@ -12,6 +12,7 @@ const DOC = join(RAIZ, 'docs/trazabilidad.md')
 const CARPETAS = [
   ['Pest', 'backend/tests', /\.php$/],
   ['Vitest', 'frontend/src', /\.test\.tsx?$/],
+  ['pytest', 'servicios', /[\\/]?test_\w+\.py$/],
   ['Playwright', 'e2e/pruebas', /\.spec\.ts$/],
   ['Humo (hosting)', 'e2e/humo', /\.spec\.ts$/],
   ['Panel', 'scripts/pruebas', /(\.Tests\.ps1|\.test\.sh)$/],
@@ -51,7 +52,7 @@ for (const [tipo, carpeta, patron] of CARPETAS) {
   for (const archivo of archivos(carpeta, patron)) {
     const lineas = readFileSync(join(RAIZ, archivo), 'utf8').split('\n')
     // Cabecera: comentarios del inicio del archivo (hasta la primera prueba)
-    const inicio = lineas.findIndex((l) => /\b(it|test|describe)\s*\(|^\s*(Describe|It) |^prueba /.test(l))
+    const inicio = lineas.findIndex((l) => /\b(it|test|describe)\s*\(|^def test_|^\s*(Describe|It) |^prueba /.test(l))
     const cabecera = rfsEn(lineas.slice(0, inicio > 0 ? inicio : 15).join(' '))
     const describes = []
     let pruebas = 0
@@ -65,7 +66,8 @@ for (const [tipo, carpeta, patron] of CARPETAS) {
       const t =
         linea.match(/^\s*(?:it|test)\(\s*['"`](.+?)['"`]/) ??
         linea.match(/^\s*It ['"](.+?)['"]/) ??
-        linea.match(/^prueba ['"](.+?)['"]/)
+        linea.match(/^prueba ['"](.+?)['"]/) ??
+        linea.match(/^def (test_\w+)\(/)
       if (!t) return
       pruebas++
       const propios = rfsEn(t[1])
@@ -76,7 +78,7 @@ for (const [tipo, carpeta, patron] of CARPETAS) {
       }
     })
     for (const [n, nombres] of porRf) {
-      cobertura.get(n)?.push({ tipo, archivo: relative(RAIZ, join(RAIZ, archivo)), nombres, pruebas })
+      cobertura.get(n)?.push({ tipo, archivo: relative(RAIZ, join(RAIZ, archivo)).replaceAll('\\', '/'), nombres, pruebas })
     }
   }
 }
@@ -95,7 +97,7 @@ const documento = `# AYNI — Matriz de trazabilidad por requisito
 
 > Generada con \`node scripts/pruebas/trazabilidad.mjs\` a partir de \`docs/requisitos.md\` y de los nombres de las pruebas. No se edita a mano.
 > La CI la vuelve a generar y falla si un requisito queda sin pruebas o si este archivo quedó desactualizado.
-> **Resultado:** todas las pruebas listadas pasan en la CI de GitHub (\`.github/workflows/pruebas.yml\`) y en la opción 10 del panel.
+> **Resultado:** las corridas y sus cantidades están en \`docs/informe/partes/pruebas.md\`.
 
 ${requisitos.length} requisitos funcionales · ${requisitos.length - sinPruebas.length} con pruebas automáticas.
 
@@ -122,5 +124,15 @@ if (process.argv.includes('--revisar')) {
   console.log(`Trazabilidad al día: ${requisitos.length} requisitos, todos con pruebas.`)
 } else {
   writeFileSync(DOC, documento)
+  // Versión corta para los informes
+  const corta = requisitos.map(({ n, texto }) => {
+    const c = cobertura.get(n)
+    const donde = [...new Set(c.map((x) => x.archivo.split('/').at(-1).replace(/\.(spec\.ts|test\.tsx?|php|py|sh|ps1)$/, '')))].join(', ')
+    return `| RF-${String(n).padStart(2, '0')} | ${texto} | Implementado | ${c.reduce((t, x) => t + x.nombres.length, 0)} pruebas: ${donde} |`
+  })
+  writeFileSync(
+    join(RAIZ, 'docs/informe/partes/trazabilidad.md'),
+    `Los ${requisitos.length} requisitos funcionales están implementados y tienen pruebas automáticas. La evidencia es el nombre de los archivos de prueba; el detalle por caso está en \`docs/trazabilidad.md\` y en \`casos_prueba.xlsx\`.\n\n| Código | Requisito | Estado | Evidencia |\n|---|---|---|---|\n${corta.join('\n')}\n`,
+  )
   console.log(`docs/trazabilidad.md: ${requisitos.length} requisitos, ${sinPruebas.length} sin pruebas${sinPruebas.length ? `: ${sinPruebas.join(', ')}` : ''}.`)
 }

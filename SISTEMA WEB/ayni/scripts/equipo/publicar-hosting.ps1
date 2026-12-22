@@ -1,5 +1,8 @@
 ﻿# Prepara AYNI para el hosting y lo sube por FTPS a la carpeta grupo02 (Módulo 14).
 #
+#   Solo para la entrega de la Unidad I (hosting FTP con MySQL, etiqueta m15). Desde la Unidad II, AYNI usa
+#   PostgreSQL y microservicios: la versión web se instala con despliegue/vps/instalar.sh.
+#
 #   powershell -ExecutionPolicy Bypass -File scripts\equipo\publicar-hosting.ps1
 #       1. arma la copia en dist-hosting\grupo02 (proyecto + React compilado para /grupo02/ + vendor + .env del servidor)
 #       2. compara con lo que se subió la última vez y muestra el resumen

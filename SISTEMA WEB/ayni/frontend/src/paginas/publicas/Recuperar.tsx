@@ -2,6 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { MailCheck } from 'lucide-react'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
+import { ConColegio } from '@/components/ColegioElegido'
 import { Captcha } from '@/components/Captcha'
 import { Button } from '@/components/ui/button'
 import { Campo } from '@/components/ui/campo'
@@ -28,7 +29,7 @@ const CAMPO: Record<
     maxLength: 8,
     filtro: filtros.dni,
   },
-  admin: { etiqueta: 'Usuario', placeholder: 'Ingresa tu usuario', maxLength: 30, filtro: filtros.usuarioAdmin },
+  admin: { etiqueta: 'Usuario', placeholder: 'Ingresa tu usuario', maxLength: 60, filtro: filtros.accesoAdmin },
 }
 
 // RF-06: la respuesta es la misma exista o no la cuenta
@@ -98,29 +99,31 @@ export default function Recuperar({ rol }: { rol: Rol }) {
       subtitulo="Te enviaremos un enlace al correo registrado en tu cuenta."
       volver={volver}
     >
-      <form onSubmit={solicitar} noValidate className="flex flex-col gap-5">
-        {aviso && <AvisoFormulario>{aviso}</AvisoFormulario>}
-        <Campo
-          etiqueta={campo.etiqueta}
-          placeholder={campo.placeholder}
-          inputMode={campo.inputMode}
-          maxLength={campo.maxLength}
-          autoComplete="username"
-          autoCapitalize="off"
-          spellCheck={false}
-          filtro={campo.filtro}
-          error={errors.usuario?.message}
-          {...register('usuario')}
-        />
-        <Captcha captcha={captcha} registro={register('captcha')} error={errors.captcha?.message} />
-        <p className="text-sm text-texto-suave">
-          Si no tienes un correo registrado, pide a {rol === 'estudiante' ? 'tu tutor o a ' : ''}la administración que
-          restablezca tu contraseña.
-        </p>
-        <Button type="submit" tamano="grande" disabled={isSubmitting} className="w-full">
-          {isSubmitting ? 'Enviando…' : 'Enviar enlace'}
-        </Button>
-      </form>
+      <ConColegio>
+        <form onSubmit={solicitar} noValidate className="flex flex-col gap-5">
+          {aviso && <AvisoFormulario>{aviso}</AvisoFormulario>}
+          <Campo
+            etiqueta={campo.etiqueta}
+            placeholder={campo.placeholder}
+            inputMode={campo.inputMode}
+            maxLength={campo.maxLength}
+            autoComplete="username"
+            autoCapitalize="off"
+            spellCheck={false}
+            filtro={campo.filtro}
+            error={errors.usuario?.message}
+            {...register('usuario')}
+          />
+          <Captcha captcha={captcha} registro={register('captcha')} error={errors.captcha?.message} />
+          <p className="text-sm text-texto-suave">
+            Si no tienes un correo registrado, pide a {rol === 'estudiante' ? 'tu tutor o a ' : ''}la administración que
+            restablezca tu contraseña.
+          </p>
+          <Button type="submit" tamano="grande" disabled={isSubmitting} className="w-full">
+            {isSubmitting ? 'Enviando…' : 'Enviar enlace'}
+          </Button>
+        </form>
+      </ConColegio>
     </PantallaAcceso>
   )
 }

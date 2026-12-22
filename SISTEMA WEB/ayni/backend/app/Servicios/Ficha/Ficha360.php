@@ -36,7 +36,7 @@ class Ficha360
 
         $asistencia = $vigente ? DB::table('asistencia as a')->join('sesion_clase as s', 's.id', '=', 'a.sesion_clase_id')
             ->where('a.matricula_id', $m->id)->where('s.subperiodo_id', $vigente->id)->where('s.estado', 'DEFINITIVO')
-            ->selectRaw("COUNT(*) as clases, SUM(a.estado = 'F') as faltas")->first() : null;
+            ->selectRaw("COUNT(*) as clases, COUNT(*) FILTER (WHERE a.estado = 'F') as faltas")->first() : null;
         $pendientes = $vigente ? $this->pendientes($m, $vigente->id) : [];
         $incidencias = DB::table('incidencia as i')->join('tipo_incidencia as t', 't.id', '=', 'i.tipo_incidencia_id')
             ->join('usuario as u', 'u.id', '=', 'i.registrado_por')->leftJoin('docente as d', 'd.usuario_id', '=', 'u.id')->leftJoin('personal_administrativo as pa', 'pa.usuario_id', '=', 'u.id')

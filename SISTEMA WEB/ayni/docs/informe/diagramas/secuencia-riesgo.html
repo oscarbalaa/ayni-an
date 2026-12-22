@@ -1,0 +1,13 @@
+<html><head><meta charset="utf-8"><style>body{margin:0;background:#fff;font-family:Arial}text{font-family:Arial}</style><script src="cajas.js"></script></head><body><script>
+const P=[['Docente',90],['Administrador',270],['Académico',520],['PostgreSQL',780],['Servicio de IA',1020],['Tutor',1220]];
+const L=lienzo(1310,900); const x=Object.fromEntries(P);
+for(const [n,c] of P){L.caja(c-70,20,140,28,n,[],n==='Servicio de IA'?'morado':n==='PostgreSQL'?'naranja':n==='Académico'?'verde':'azul');
+ L.el('line',{x1:c,y1:48,x2:c,y2:880,stroke:'#999','stroke-dasharray':'5 5'});}
+let y=90; const m=(a,b,t,r)=>{const i=x[a],f=x[b];L.flecha([[i,y],[f,y]],t,{punteado:r,lx:Math.min(i,f)+10,ly:y-7});y+=44;};
+const n=(a,t)=>{const w=t.length*6.6+20;L.el('rect',{x:x[a]-w/2,y:y-18,width:w,height:26,rx:4,fill:'#fffbe6',stroke:'#b9a44c'});L.texto(x[a],y,t,{ancla:'middle'});y+=40;};
+m('Docente','Académico','POST /docente/llamadas (motivo, acuerdo)');n('Académico','valida rol y que el estudiante sea suyo');m('Académico','PostgreSQL','guarda llamada_direccion');m('Académico','Docente','201 registrada',true);
+m('Administrador','Académico','POST /admin/riesgo/recalcular');n('Académico','valida sesión, rol, colegio y plan');m('Académico','PostgreSQL','lee asistencia, notas, conducta y llamadas');m('PostgreSQL','Académico','14 señales por estudiante',true);
+m('Académico','Servicio de IA','POST /v1/predicciones (sin nombres)');n('Servicio de IA','probabilidad y factores');m('Servicio de IA','Académico','nivel, probabilidad, factores y versión',true);
+n('Académico','si falla o tarda: motor de reglas');
+m('Académico','PostgreSQL','transacción: predicción, alertas y avisos');m('Académico','Administrador','200 resumen',true);m('Tutor','Académico','GET /docente/alertas/{id}');m('Académico','Tutor','factores que suben y bajan el riesgo',true);m('Tutor','Académico','POST intervención');m('Académico','PostgreSQL','guarda qué hizo y quién');
+</script></body></html>

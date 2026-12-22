@@ -7,14 +7,57 @@ AYNI es un sistema web de gestión académica para la IEP El Señor es mi Pastor
 
 | | |
 |---|---|
-| **Repositorio (código fuente)** | https://github.com/oscarbalaa/anyi-an (público) |
-| **Sistema publicado** | https://ayni.ruta-practica.com/ |
+| **Repositorio (código fuente)** | https://github.com/oscarbalaa/ayni-an (público) |
+| **Sistema publicado (Unidad I)** | https://ayni.ruta-practica.com/ |
+| **Versiones de las Unidades II y III** | Funcionan en local con Docker. Publicación en Google Cloud, AWS y el VPS nuevo: **pendiente** |
 | **Hosting del curso** | https://aplicacionenlanube.cetivirgendelapuerta.com/grupo02/ |
-| **Integración continua** | https://github.com/oscarbalaa/anyi-an/actions |
+| **Integración continua** | https://github.com/oscarbalaa/ayni-an/actions |
 
 El sistema está en `SISTEMA WEB/ayni/`. Las contraseñas del servidor no se publican: se entregan al docente por privado.
 
+## Entregas
+
+Cada carpeta sigue la estructura de la guía del curso. Los documentos están en **PDF y Word**; las tablas de pruebas y el diccionario, en **PDF y Excel**.
+
+| Entrega | Carpeta | Contenido principal |
+|---|---|---|
+| Semana 6 · Unidad I | [`ENTREGAS/entrega-semana-06`](../ENTREGAS/entrega-semana-06) | Informe, diagramas, base de datos, casos de prueba y manuales |
+| Semana 11 · Unidad II | [`ENTREGAS/entrega-semana-11`](../ENTREGAS/entrega-semana-11) | Informe de avance, contrato de API, contenedores, plan de migración, pruebas y manuales |
+| Semana 16 · Unidad III | [`ENTREGAS/entrega-semana-16`](../ENTREGAS/entrega-semana-16) | Informe final, artículo, exposición, despliegue, pruebas y manuales |
+
+Los documentos siguen en revisión por el equipo.
+
+## Versión actual (Unidades II y III)
+
+- **Web:** un colegio, en un VPS con Docker Compose.
+- **Cloud:** varios colegios con planes y pago simulado, preparada para Google Cloud (Cloud Run, Cloud SQL) y AWS (Lambda, S3).
+- **Servicios:** `academico` (Laravel 10 + React), `ia`, `archivos` y `suscripciones` (Python 3.13 + FastAPI), con PostgreSQL 18.
+- **IA:** predice el riesgo académico y explica cada resultado. Se entrenó con **datos sintéticos**.
+
+### Instalar y ejecutar
+
+Requisitos: Git y Docker con Compose. No hace falta instalar PHP, Node ni PostgreSQL.
+
+```bash
+git clone https://github.com/oscarbalaa/ayni-an.git
+cd "ayni-an/SISTEMA WEB/ayni"
+bash "1. INICIO/AYNI.sh"        # Linux. En Windows: doble clic en "1. INICIO/AYNI.bat"
+```
+
+La opción **1** del panel crea el `.env`, construye las imágenes, aplica las migraciones y carga los datos de demostración. A mano:
+
+```bash
+cp .env.example .env
+sed -i "s|^AYNI_APP_KEY=.*|AYNI_APP_KEY=base64:$(openssl rand -base64 32)|; s|^AYNI_CLAVE_INTERNA=.*|AYNI_CLAVE_INTERNA=$(openssl rand -hex 20)|" .env
+docker compose up -d --build --wait
+docker compose exec -w /var/www/ayni/backend -u www-data app php artisan ayni:preparar-bd
+```
+
+El sistema abre en http://localhost:5173. Los nombres de las variables están en `.env.example` y `.env.nube.ejemplo`. La opción **10** del panel ejecuta todas las pruebas. La publicación se explica en `docs/manual/instalacion.md` y en `despliegue/`.
+
 ---
+
+> Los puntos 1 a 5 y el 7 describen el servidor de la **Unidad I** (MySQL 8), que sigue publicado.
 
 ## 1. Sistema web
 
@@ -97,6 +140,8 @@ Cómo entrar:
 | Qué | Dónde (en el repositorio) |
 |---|---|
 | Código del sistema | `SISTEMA WEB/ayni/`: `backend/` (Laravel 10, PHP 8.1) y `frontend/` (React 19 + Vite + TypeScript) |
+| Microservicios | `SISTEMA WEB/ayni/servicios/` |
+| Despliegue (GCP, AWS, VPS, Kubernetes) | `SISTEMA WEB/ayni/despliegue/` |
 | Migraciones y seeders | `SISTEMA WEB/ayni/backend/database/` |
 | Pruebas | `backend/tests` (Pest), `frontend/src/**/*.test.tsx` (Vitest) y `e2e/pruebas` (Playwright) |
 | Manuales | `SISTEMA WEB/ayni/1. INICIO/MANUAL` (manual de usuario y de instalación, en Word y PDF) |

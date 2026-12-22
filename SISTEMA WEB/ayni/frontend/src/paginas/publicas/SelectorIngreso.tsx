@@ -1,11 +1,14 @@
 import { ArrowRight, Lock } from 'lucide-react'
 import { Link } from 'react-router'
 import logoAyni from '@/assets/logo-ayni.svg'
+import { ConColegio } from '@/components/ColegioElegido'
 import { Ilustracion } from '@/components/Ilustracion'
 import { Button } from '@/components/ui/button'
+import { useT } from '@/lib/idioma'
 import { IMG, type Imagen } from '@/lib/imagenes'
 
 export default function SelectorIngreso() {
+  const t = useT()
   return (
     <div data-tema="estudiante" className="relative flex min-h-screen flex-col overflow-hidden bg-[#fdf9f3] text-texto">
       <header className="flex items-center justify-between px-4 pt-5 sm:px-8">
@@ -13,35 +16,38 @@ export default function SelectorIngreso() {
           <img src={logoAyni} alt="Ayni" width={100} height={48} className="h-10 w-auto" />
         </Link>
         <Link to="/ingresar/administracion" className="flex items-center gap-2 font-semibold hover:text-accion">
-          <Lock className="size-5" aria-hidden /> Administración
+          <Lock className="size-5" aria-hidden /> {t('Administración')}
         </Link>
       </header>
 
       <main className="relative z-10 mx-auto flex w-full max-w-5xl flex-1 flex-col px-4 pt-6 pb-40 sm:px-6 sm:pb-52">
-        <h1 className="text-center text-4xl font-black sm:text-5xl">¿Cómo deseas ingresar?</h1>
-        <div className="mt-10 grid gap-6 md:grid-cols-2">
-          <Tarjeta
-            tema="estudiante"
-            fondo="bg-[#fbeee3]"
-            imagen={IMG.piki}
-            alt="Piki, la vizcacha"
-            titulo="estudiante"
-            texto="Consulta tus actividades, notas y horario."
-            ruta="/ingresar/estudiante"
-            boton="Ingresar como estudiante"
-          />
-          <Tarjeta
-            tema="docente"
-            fondo="bg-cielo/80"
-            imagen={IMG.tambo}
-            alt="Tambo, el oso de anteojos"
-            titulo="docente"
-            texto="Registra avances y acompaña a tus estudiantes."
-            ruta="/ingresar/docente"
-            boton="Ingresar como docente"
-            invertida
-          />
-        </div>
+        <h1 className="text-center text-4xl font-black sm:text-5xl">{t('¿Cómo deseas ingresar?')}</h1>
+        <div className="mt-8" />
+        <ConColegio>
+          <div className="grid gap-6 md:grid-cols-2">
+            <Tarjeta
+              tema="estudiante"
+              fondo="bg-[#fbeee3]"
+              imagen={IMG.piki}
+              alt="Piki, la vizcacha"
+              titulo="estudiante"
+              texto="Consulta tus actividades, notas y horario."
+              ruta="/ingresar/estudiante"
+              boton="Ingresar como estudiante"
+            />
+            <Tarjeta
+              tema="docente"
+              fondo="bg-cielo/80"
+              imagen={IMG.tambo}
+              alt="Tambo, el oso de anteojos"
+              titulo="docente"
+              texto="Registra avances y acompaña a tus estudiantes."
+              ruta="/ingresar/docente"
+              boton="Ingresar como docente"
+              invertida
+            />
+          </div>
+        </ConColegio>
       </main>
 
       <Ilustracion
@@ -67,6 +73,7 @@ type PropsTarjeta = {
 }
 
 function Tarjeta({ tema, fondo, imagen, alt, titulo, texto, ruta, boton, invertida }: PropsTarjeta) {
+  const t = useT()
   return (
     <section
       data-tema={tema}
@@ -81,12 +88,12 @@ function Tarjeta({ tema, fondo, imagen, alt, titulo, texto, ruta, boton, inverti
       />
       <div className="flex flex-col items-start gap-3">
         <h2 className="text-3xl leading-tight font-black sm:text-4xl">
-          Soy <span className="block text-primario-oscuro">{titulo}</span>
+          {t('Soy')} <span className="block text-primario-oscuro">{t(titulo)}</span>
         </h2>
-        <p className="text-lg text-texto-suave">{texto}</p>
+        <p className="text-lg text-texto-suave">{t(texto)}</p>
         <Button asChild className="rounded-full">
           <Link to={ruta}>
-            {boton} <ArrowRight className="size-5" aria-hidden />
+            {t(boton)} <ArrowRight className="size-5" aria-hidden />
           </Link>
         </Button>
       </div>

@@ -18,20 +18,21 @@ return new class extends Migracion
         $this->check('evaluacion', 'ck_evaluacion_estado', "estado IN ('BORRADOR', 'PUBLICADA')");
         $this->check('evaluacion', 'ck_evaluacion_puntaje', 'puntaje_maximo BETWEEN 1 AND 100');
 
-        // DROP CONSTRAINT lo entienden MySQL 8 y MariaDB 10.6
-        DB::statement('ALTER TABLE `nota_evaluacion` DROP CONSTRAINT `ck_nota_rango`');
-        DB::statement("ALTER TABLE `nota_evaluacion` MODIFY `nota` DECIMAL(5,2) NULL COMMENT 'De 0 al puntaje máximo de la evaluación; NULL = aún sin calificar'");
+        DB::statement('ALTER TABLE nota_evaluacion DROP CONSTRAINT ck_nota_rango');
+        DB::statement('ALTER TABLE nota_evaluacion ALTER COLUMN nota TYPE DECIMAL(5,2)');
+        DB::statement("COMMENT ON COLUMN nota_evaluacion.nota IS 'De 0 al puntaje máximo de la evaluación; NULL = aún sin calificar'");
         $this->check('nota_evaluacion', 'ck_nota_rango', 'nota IS NULL OR nota BETWEEN 0 AND 100');
     }
 
     public function down(): void
     {
-        DB::statement('ALTER TABLE `nota_evaluacion` DROP CONSTRAINT `ck_nota_rango`');
-        DB::statement("ALTER TABLE `nota_evaluacion` MODIFY `nota` DECIMAL(4,2) NULL COMMENT '0 a 20; NULL = aún sin calificar'");
+        DB::statement('ALTER TABLE nota_evaluacion DROP CONSTRAINT ck_nota_rango');
+        DB::statement('ALTER TABLE nota_evaluacion ALTER COLUMN nota TYPE DECIMAL(4,2)');
+        DB::statement("COMMENT ON COLUMN nota_evaluacion.nota IS '0 a 20; NULL = aún sin calificar'");
         $this->check('nota_evaluacion', 'ck_nota_rango', 'nota IS NULL OR nota BETWEEN 0 AND 20');
 
-        DB::statement('ALTER TABLE `evaluacion` DROP CONSTRAINT `ck_evaluacion_puntaje`');
-        DB::statement('ALTER TABLE `evaluacion` DROP CONSTRAINT `ck_evaluacion_estado`');
+        DB::statement('ALTER TABLE evaluacion DROP CONSTRAINT ck_evaluacion_puntaje');
+        DB::statement('ALTER TABLE evaluacion DROP CONSTRAINT ck_evaluacion_estado');
         Schema::table('evaluacion', fn (Blueprint $t) => $t->dropColumn(['estado', 'puntaje_maximo']));
     }
 };

@@ -1,0 +1,24 @@
+$ POST /api/v1/auth/ingresar  (datos correctos)
+{"token":"(oculto)","usuario":{"id":1,"usuario":"cmedina","rol":"ADMIN","acceso":"admin","nombre":"Carlos Medina","nombre_completo":"Carlos Medina Rojas","iniciales":"CM","detalle":"Administrador","correo":"carlos.medina@ayni.test","debe_cambiar_contrasena":false,"ultimo_acceso":"2026-12-22T09:43:54-05:00"}}
+→ HTTP 200 en 0.398191 s
+
+$ GET /api/v1/admin/estudiantes  (sin token)
+{"mensaje":"Tu sesión no es válida o expiró. Inicia sesión nuevamente."}
+→ HTTP 401 en 0.156429 s
+
+$ GET /api/v1/admin/usuarios  (con el token de un docente)
+{"mensaje":"No tienes permiso para realizar esta acción."}
+→ HTTP 403 en 0.198277 s
+
+$ POST /api/v1/admin/llamadas {"motivo":"corto"}  (datos no válidos)
+{"mensaje":"Los datos enviados no son válidos.","errores":{"matricula_id":["Elige al estudiante."],"fecha":["Ingresa una fecha válida."],"motivo":["Describe el motivo en 10 a 300 caracteres."]}}
+→ HTTP 422 en 0.276205 s
+
+$ GET /api/v1/admin/estudiantes?buscar=Quispe  (con permiso)
+{"datos":[{"id":5,"nombre":"Ana Lucía Moreno Quispe","documento":"DNI 70515397","codigo":"E-2026-105","estado":"ACTIVO","cuenta":"ACTIVO","origen":"MANUAL","registrado_por":"Datos iniciales","aula":"1.º primaria"},{"id":126,"nombre":"Valentina Quispe Bustamante","documento":"DNI 85760081","codigo":"E-2021-112","estado":"ACTIVO","cuenta":"ACTIVO","origen":"MANUAL","registrado_por":"Datos iniciales","aula":"4.º A"},{"i…
+→ HTTP 200 en 0.188534 s
+
+$ GET /api/v1/admin/no-existe
+{"mensaje":"El recurso solicitado no existe."}
+→ HTTP 404 en 0.033088 s
+

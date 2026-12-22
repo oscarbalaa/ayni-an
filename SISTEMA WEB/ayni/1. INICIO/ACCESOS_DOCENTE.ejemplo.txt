@@ -90,8 +90,8 @@ no se sube a GitHub ni al servidor.
 --------------------------------------------------------------
 6. CÓDIGO FUENTE Y DOCUMENTACIÓN
 --------------------------------------------------------------
-  Repositorio .......... https://github.com/oscarbalaa/anyi-an
-                         (privado: el docente recibe una invitación)
+  Repositorio .......... https://github.com/oscarbalaa/ayni-an
+                         (público)
   Manuales ............. SISTEMA WEB/ayni/1. INICIO/MANUAL
                          (Manual de usuario y de instalación, Word y PDF)
   Instalación local .... SISTEMA WEB/ayni/1. INICIO/AYNI.bat (Windows)

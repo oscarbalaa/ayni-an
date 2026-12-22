@@ -1,0 +1,27 @@
+# Construye y etiqueta las cuatro imágenes en paralelo: <repositorio>/<servicio>:<commit> y :1.0.0
+steps:
+  - id: academico
+    name: gcr.io/cloud-builders/docker
+    waitFor: ["-"]
+    args: [build, -f, docker/app/Dockerfile, --target, produccion, -t, "$_REPO/academico:$_VERSION", -t, "$_REPO/academico:1.0.0", .]
+  - id: ia
+    name: gcr.io/cloud-builders/docker
+    waitFor: ["-"]
+    args: [build, -f, servicios/ia/Dockerfile, -t, "$_REPO/ia:$_VERSION", -t, "$_REPO/ia:1.0.0", servicios]
+  - id: archivos
+    name: gcr.io/cloud-builders/docker
+    waitFor: ["-"]
+    args: [build, -f, servicios/archivos/Dockerfile, -t, "$_REPO/archivos:$_VERSION", -t, "$_REPO/archivos:1.0.0", servicios]
+  - id: suscripciones
+    name: gcr.io/cloud-builders/docker
+    waitFor: ["-"]
+    args: [build, -f, servicios/suscripciones/Dockerfile, -t, "$_REPO/suscripciones:$_VERSION", -t, "$_REPO/suscripciones:1.0.0", servicios]
+images:
+  - $_REPO/academico
+  - $_REPO/ia
+  - $_REPO/archivos
+  - $_REPO/suscripciones
+options:
+  env: [DOCKER_BUILDKIT=1]
+  logging: CLOUD_LOGGING_ONLY
+timeout: 1800s

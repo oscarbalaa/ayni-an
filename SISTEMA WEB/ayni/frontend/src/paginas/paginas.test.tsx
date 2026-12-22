@@ -31,14 +31,10 @@ describe('landing', () => {
     expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent(
       /Señales\s+claras\s*para acompañar mejor/,
     )
-    for (const s of ['¿Qué es Ayni?', 'Descubre Ayni', 'Piki y Tambo', 'Contacto']) {
+    for (const s of ['Lo que AYNI resuelve en tu colegio', 'Conoce a Piki y Tambo', 'Contacto']) {
       expect(screen.getByRole('heading', { level: 2, name: s })).toBeInTheDocument()
     }
     expect(screen.getAllByRole('link', { name: /Ingresar/ })[0]).toHaveAttribute('href', '/ingresar')
-    expect(screen.getByRole('link', { name: /Administración|Acceso administrativo/ })).toHaveAttribute(
-      'href',
-      '/ingresar/administracion',
-    )
   })
 })
 

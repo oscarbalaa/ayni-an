@@ -6,11 +6,13 @@ import { Button } from '@/components/ui/button'
 import { Card, CardTitulo } from '@/components/ui/card'
 import { EstadoVacio, Esqueleto } from '@/components/ui/estados'
 import { Insignia } from '@/components/ui/insignia'
+import { Miga } from '@/components/ui/miga'
 import { Selector } from '@/components/ui/selector'
 import { TablaDatos } from '@/components/ui/tabla-datos'
 import { TarjetaKpi } from '@/components/ui/tarjeta-kpi'
 import { fechaHora, NIVEL, usePanel, useRecalcular, type Panel, type RolAlertas } from '@/lib/alertas'
 import type { ErrorApi } from '@/lib/api'
+import { miles } from '@/lib/plan'
 import { hace } from '@/lib/notificaciones'
 
 const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`
@@ -65,6 +67,7 @@ export default function PanelRiesgo({ rol }: { rol: RolAlertas }) {
     <div className="mx-auto flex max-w-7xl flex-col gap-6">
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div>
+          <Miga pasos={['Gestión académica', 'Riesgo']} />
           <h1 className="text-3xl font-black sm:text-4xl">{titulo}</h1>
           <p className="mt-1 text-lg text-texto-suave">
             {data.bimestre.nombre}
@@ -154,7 +157,7 @@ export default function PanelRiesgo({ rol }: { rol: RolAlertas }) {
 
       <Card className="flex flex-col gap-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <CardTitulo>Estudiantes que requieren atención primero</CardTitulo>
+          <CardTitulo>Estudiantes que requieren revisión</CardTitulo>
           <Button asChild variante="secundario" tamano="chico">
             <Link to={`${base}/alertas`}>Ver todas las alertas</Link>
           </Button>
@@ -183,7 +186,7 @@ export default function PanelRiesgo({ rol }: { rol: RolAlertas }) {
             },
             {
               clave: 'factor',
-              titulo: 'Factor principal',
+              titulo: 'Señal principal',
               celda: (a) => <span className="block max-w-sm text-texto-suave">{a.factor_principal ?? '—'}</span>,
             },
             {
@@ -205,9 +208,13 @@ export default function PanelRiesgo({ rol }: { rol: RolAlertas }) {
       </Card>
 
       <p className="text-sm text-texto-suave">
-        El riesgo se calcula con reglas (asistencia, promedio con tareas pendientes y notas en descenso) al registrar
-        asistencia o notas, una vez al día y con «Recalcular». Los umbrales se configuran en Estructura académica →
-        Colegio.
+        {data.con_ia
+          ? 'Un modelo de IA estima el riesgo con notas, asistencia, entregas, incidencias y llamadas a Dirección. No recibe nombres ni documentos.'
+          : 'El riesgo se calculó con reglas (asistencia, promedio con tareas pendientes y notas en descenso) porque la IA no estaba disponible.'}{' '}
+        Se actualiza al registrar asistencia o notas, una vez al día y con «Recalcular». Es una ayuda: la decisión es
+        del docente.
+        {typeof data.predicciones_libres === 'number' &&
+          ` Quedan ${miles(data.predicciones_libres)} predicciones en el ciclo de tu plan.`}
         {rol === 'docente' && ' La coordinación solo muestra las aulas de tu ámbito.'}
       </p>
     </div>
@@ -229,7 +236,7 @@ function Distribucion({ porAula }: { porAula: NonNullable<Panel['por_aula']> }) 
   return (
     <Card className="flex flex-col gap-4" aria-labelledby="titulo-distribucion">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <CardTitulo id="titulo-distribucion">Distribución por aula</CardTitulo>
+        <CardTitulo id="titulo-distribucion">Riesgo por aula</CardTitulo>
         <ul className="flex flex-wrap gap-3 text-sm" aria-label="Leyenda">
           {(['ALTO', 'MEDIO', 'BAJO'] as const).map((n) => (
             <li key={n} className="flex items-center gap-1.5">
@@ -279,7 +286,7 @@ function Factores({ factores }: { factores: NonNullable<Panel['factores']> }) {
   return (
     <Card className="flex flex-col gap-4" aria-labelledby="titulo-factores">
       <div>
-        <CardTitulo id="titulo-factores">Factores más frecuentes</CardTitulo>
+        <CardTitulo id="titulo-factores">Señales más frecuentes</CardTitulo>
         <p className="text-texto-suave">Entre los estudiantes en riesgo medio o alto.</p>
       </div>
       {factores.length === 0 ? (

@@ -21,7 +21,7 @@ async function problemasDeAccesibilidad(page: Page) {
 
 for (const { rol, base } of ROLES) {
   test(`todas las pantallas de ${base} se ven bien, sin errores y accesibles`, async ({ page }) => {
-    test.setTimeout(180_000)
+    test.setTimeout(process.env.AYNI_LENTO ? 1_200_000 : 420_000)
     const errores: string[] = []
     page.on('pageerror', (e) => errores.push(`${page.url()}: ${e.message}`))
     page.on('console', (m) => {

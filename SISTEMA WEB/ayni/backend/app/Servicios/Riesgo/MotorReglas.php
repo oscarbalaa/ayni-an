@@ -5,7 +5,7 @@ namespace App\Servicios\Riesgo;
 /**
  * Reglas v0 (RN-19), sin IA. Recibe los indicadores del estudiante y los umbrales del colegio, y devuelve
  * el nivel, un puntaje de 0 a 1, las reglas activadas (la explicación) y las recomendaciones de cada regla.
- * En la Unidad 2 un modelo de ML reemplaza esta clase y guarda sus resultados en las mismas tablas.
+ * Desde la Unidad 2 trabaja MotorIa; estas reglas quedan como línea base y como respaldo si la IA no responde.
  */
 class MotorReglas
 {
@@ -17,6 +17,12 @@ class MotorReglas
         'promedio' => 'Promedio bajo',
         'pendientes' => 'Tareas pendientes',
         'descenso' => 'Notas en descenso',
+        // Señales de la IA (asistencia y promedio se llaman igual que en las reglas)
+        'tendencia' => 'Cambio reciente en las notas',
+        'no_entregadas' => 'Tareas sin entregar',
+        'tardanzas' => 'Tardanzas',
+        'conducta' => 'Incidencias de conducta',
+        'direccion' => 'Llamadas a Dirección',
     ];
 
     /** Peso de cada regla en el puntaje: una regla de riesgo alto pesa más que tres de riesgo medio */

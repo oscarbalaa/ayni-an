@@ -72,6 +72,9 @@ asegurar_env() {
     if [ -z "$(valor_env AYNI_SECRETO_E2E)" ]; then
         escribir_env AYNI_SECRETO_E2E "$(nuevo_secreto_e2e)"
     fi
+    if [ -z "$(valor_env AYNI_CLAVE_INTERNA)" ]; then
+        escribir_env AYNI_CLAVE_INTERNA "$(nuevo_secreto_e2e)"
+    fi
 }
 
 puerto() {
@@ -80,7 +83,7 @@ puerto() {
     echo "${v:-$2}"
 }
 puerto_web()    { puerto AYNI_PUERTO_WEB 5173; }
-puerto_pma()    { puerto AYNI_PUERTO_PMA 8080; }
+puerto_adminer()    { puerto AYNI_PUERTO_ADMINER 8080; }
 puerto_correo() { puerto AYNI_PUERTO_CORREO 8025; }
 puerto_bd()     { puerto AYNI_PUERTO_BD 3307; }
 url_web()       { echo "http://localhost:$(puerto_web)"; }
@@ -161,7 +164,7 @@ buscar_puerto_libre() {
 revisar_puertos() {
     [ -n "$(servicios_corriendo)" ] && return 0
     local todo_bien=0 clave nombre actual alternativo
-    for clave in AYNI_PUERTO_WEB:web:5173 AYNI_PUERTO_PMA:phpMyAdmin:8080 AYNI_PUERTO_CORREO:correos:8025 AYNI_PUERTO_BD:base_de_datos:3307; do
+    for clave in AYNI_PUERTO_WEB:web:5173 AYNI_PUERTO_ADMINER:Adminer:8080 AYNI_PUERTO_CORREO:correos:8025 AYNI_PUERTO_BD:base_de_datos:5433; do
         IFS=: read -r clave nombre defecto <<< "$clave"
         actual="$(puerto "$clave" "$defecto")"
         puerto_libre "$actual" && continue
@@ -188,10 +191,9 @@ ip_local() {
 }
 
 actualizar_credenciales() {
-    local usuario clave root nombre
+    local usuario clave nombre
     usuario="$(valor_env AYNI_BD_USUARIO)"; usuario="${usuario:-ayni}"
     clave="$(valor_env AYNI_BD_CLAVE)"; clave="${clave:-AyniLocal2026}"
-    root="$(valor_env AYNI_BD_ROOT_CLAVE)"; root="${root:-AyniRoot2026}"
     nombre="$(valor_env AYNI_BD_NOMBRE)"; nombre="${nombre:-ayni}"
     cat > "$INICIO/CREDENCIALES.txt" <<EOF
 ==============================================================
@@ -202,17 +204,17 @@ actualizar_credenciales() {
 DIRECCIONES
   Sistema AYNI ............. http://localhost:$(puerto_web)
   Desde un celular (Wi-Fi) . http://$(ip_local):$(puerto_web)
-  phpMyAdmin (ver la BD) ... http://localhost:$(puerto_pma)
+  Adminer (ver la BD) ...... http://localhost:$(puerto_adminer)
   Correos de prueba ........ http://localhost:$(puerto_correo)
   Versión web (hosting) .... $URL_HOSTING
                              (los mismos usuarios de demostración)
 
-BASE DE DATOS LOCAL (para phpMyAdmin)
+BASE DE DATOS LOCAL (para Adminer)
   Usuario .......... $usuario
   Contraseña ....... $clave
   Base de datos .... $nombre
-  Administrador .... root / $root
-  Desde otro programa (HeidiSQL, Workbench): 127.0.0.1, puerto $(puerto_bd)
+  Servidor ......... bd (motor PostgreSQL)
+  Desde otro programa (DBeaver, pgAdmin): 127.0.0.1, puerto $(puerto_bd)
 
 USUARIOS DE DEMOSTRACIÓN (entran por "Ingresar" o "Administración")
   Rol                    Usuario      Contraseña  Persona
@@ -223,7 +225,7 @@ USUARIOS DE DEMOSTRACIÓN (entran por "Ingresar" o "Administración")
   Estudiante secundaria  E-2026-001   piki2026    Valeria Quispe (3.º B)
   Estudiante primaria .. E-2026-002   piki2026    Mateo Flores (4.º primaria)
   Los demás docentes entran con su DNI y Ayni#2026; los demás
-  estudiantes con su código y piki2026 (ver phpMyAdmin).
+  estudiantes con su código y piki2026 (ver Adminer).
 
   Al ingresar se pide el código de la imagen (captcha).
   Tras 5 intentos fallidos la cuenta se bloquea: las de administración
@@ -269,7 +271,7 @@ accion_verificar() {
     if "${DOCKER[@]}" compose version >/dev/null 2>&1; then ok 'Docker Compose disponible'; else error 'Falta el plugin Docker Compose'; return 1; fi
 
     corriendo="$(servicios_corriendo)"
-    for s in "$(puerto_web):web" "$(puerto_pma):phpMyAdmin" "$(puerto_correo):correos" "$(puerto_bd):base de datos"; do
+    for s in "$(puerto_web):web" "$(puerto_adminer):Adminer" "$(puerto_correo):correos" "$(puerto_bd):base de datos"; do
         if [ -n "$corriendo" ]; then ok "Puerto ${s%%:*} (${s#*:}) usado por AYNI"
         elif puerto_libre "${s%%:*}"; then ok "Puerto ${s%%:*} (${s#*:}) libre"
         else error "Puerto ${s%%:*} (${s#*:}) ocupado"; info 'Al encender, el panel ofrece usar otro.'; fallas=1; fi
@@ -280,7 +282,7 @@ accion_verificar() {
         aviso 'AYNI está apagado: enciéndelo con [3] para verificar API, base de datos y web.'
         return $fallas
     fi
-    for s in mysql app phpmyadmin mailpit; do
+    for s in bd ia archivos app adminer mailpit; do
         if grep -qx "$s" <<< "$corriendo"; then ok "Servicio $s en marcha"; else error "Servicio $s detenido"; fallas=1; fi
     done
     if salud="$(curl -fsS -m 10 "$(url_web)/api/v1/health")"; then
@@ -325,7 +327,7 @@ accion_instalar() {
     ok 'AYNI construido'
 
     paso 'Paso 5 de 6: encender y preparar la base de datos'
-    compose up -d mysql app phpmyadmin mailpit
+    compose up -d bd ia archivos app adminer mailpit
     esperar_api || { error 'AYNI no respondió a tiempo. Revisa los registros con la opción [12].'; return 1; }
     artisan ayni:preparar-bd || { error 'No se pudo preparar la base de datos.'; return 1; }
     ok 'Base de datos lista con los datos por defecto'
@@ -348,7 +350,7 @@ accion_encender() {
     paso 'Encendiendo AYNI'
     # Si la carpeta se actualizó a una versión nueva, se reconstruye; sin cambios Docker reutiliza lo construido
     compose build app || aviso 'No se pudo actualizar AYNI (¿sin internet?): se enciende la versión ya instalada.'
-    compose up -d mysql app phpmyadmin mailpit
+    compose up -d bd ia archivos app adminer mailpit
     esperar_api || { error 'AYNI no respondió a tiempo. Revisa los registros con la opción [12].'; return 1; }
     # Aplica las tablas nuevas de una versión más reciente (no borra datos)
     artisan ayni:preparar-bd >/dev/null || aviso 'No se pudo actualizar la base de datos: usa la opción [14].'
@@ -427,7 +429,7 @@ accion_respaldo() {
     nombre="ayni_$(date '+%Y-%m-%d_%H%M%S').sql"
     paso "Creando respaldo $nombre"
     # shellcheck disable=SC2016
-    compose exec -T mysql sh -c 'mysqldump -uroot -p"$MYSQL_ROOT_PASSWORD" --single-transaction --routines --triggers --default-character-set=utf8mb4 "$MYSQL_DATABASE" 2>/dev/null' > "$RAIZ/respaldos/$nombre" \
+    compose exec -T bd sh -c 'pg_dump -U "$POSTGRES_USER" --no-owner "$POSTGRES_DB"' > "$RAIZ/respaldos/$nombre" \
         && [ -s "$RAIZ/respaldos/$nombre" ] && { ok "Respaldo guardado en respaldos/$nombre"; return 0; }
     rm -f "$RAIZ/respaldos/$nombre"
     error 'No se pudo crear el respaldo.'
@@ -447,18 +449,18 @@ accion_restaurar() {
     aviso "Los datos actuales se reemplazarán por los de $(basename "$archivo")."
     confirmar '  ¿Continuar?' || { info 'Cancelado.'; return 1; }
     # shellcheck disable=SC2016
-    compose exec -T mysql sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" -e "DROP DATABASE IF EXISTS $MYSQL_DATABASE; CREATE DATABASE $MYSQL_DATABASE CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci; GRANT ALL PRIVILEGES ON $MYSQL_DATABASE.* TO \"$MYSQL_USER\"@\"%\";" 2>/dev/null && mysql -uroot -p"$MYSQL_ROOT_PASSWORD" "$MYSQL_DATABASE" 2>/dev/null' < "$archivo" \
+    compose exec -T bd sh -c 'dropdb -U "$POSTGRES_USER" --maintenance-db=postgres --if-exists --force "$POSTGRES_DB" && createdb -U "$POSTGRES_USER" --maintenance-db=postgres "$POSTGRES_DB" && psql -qU "$POSTGRES_USER" -v ON_ERROR_STOP=1 "$POSTGRES_DB" >/dev/null' < "$archivo" \
         && { ok 'Respaldo restaurado'; return 0; }
     error 'No se pudo restaurar el respaldo.'
     return 1
 }
 
 contar_junit() {
-    # total y fallidas de un archivo JUnit
+    # total y fallidas de uno o varios archivos JUnit
     local total fallidas
     [ -f "$1" ] || { echo '- -'; return; }
-    total=$(grep -o '<testcase' "$1" | wc -l)
-    fallidas=$(grep -oE '<(failure|error)[ >/]' "$1" | wc -l)
+    total=$(cat "$@" | grep -o '<testcase' | wc -l)
+    fallidas=$(cat "$@" | grep -oE '<(failure|error)[ >/]' | wc -l)
     echo "$total $fallidas"
 }
 
@@ -468,19 +470,21 @@ accion_pruebas() {
     asegurar_env
     paso 'Preparando AYNI para las pruebas'
     compose build app
-    compose up -d mysql app phpmyadmin mailpit
+    compose up -d bd ia archivos app adminer mailpit
     esperar_api || { error 'AYNI no respondió.'; return 1; }
 
     local actual="$RAIZ/reportes/actual" carpeta resultado=0 filas='' nombre servicio junit codigo t f
     rm -rf "$actual"; mkdir -p "$actual"
     for suite in 'Backend (API, validaciones, plataforma PHP 8.1)|pruebas-backend|backend.xml' \
+                 'Microservicios (IA, archivos y suscripciones)|pruebas-servicios|servicio-*.xml' \
                  'Frontend (componentes y formularios)|pruebas-frontend|frontend.xml' \
                  'Punta a punta en navegador (PC y celular)|pruebas-e2e|e2e.xml'; do
         IFS='|' read -r nombre servicio junit <<< "$suite"
         paso "Pruebas: $nombre"
         [ "$servicio" = pruebas-backend ] && compose --profile pruebas build pruebas-backend
         compose --profile pruebas run --rm "$servicio"; codigo=$?
-        read -r t f <<< "$(contar_junit "$actual/$junit")"
+        # shellcheck disable=SC2086 # el comodín de los microservicios se expande a propósito
+        read -r t f <<< "$(contar_junit "$actual"/$junit)"
         if [ $codigo = 0 ]; then estado='<span class="ok">Pasó</span>'; ok "$nombre - $t pruebas"
         else estado='<span class="mal">Falló</span>'; error "$nombre - $f de $t fallaron"; resultado=1; fi
         filas+="<tr><td>$nombre</td><td>$t</td><td>$f</td><td>$estado</td></tr>"
@@ -516,7 +520,7 @@ mostrar_menu() {
     echo "        AYNI - Panel de control      v$VERSION"
     echo '=============================================='
     printf ' Estado: \033[%sm%s\033[0m\n' "$color" "$estado"
-    echo " Web: http://localhost:$(puerto_web)   phpMyAdmin: http://localhost:$(puerto_pma)"
+    echo " Web: http://localhost:$(puerto_web)   Adminer: http://localhost:$(puerto_adminer)"
     echo '----------------------------------------------'
     echo ' PRIMERA VEZ'
     echo '  [1]  Instalar lo necesario (Docker, dependencias y BD)'
@@ -529,7 +533,7 @@ mostrar_menu() {
     echo '  [7]  Ver credenciales'
     echo '  [8]  Abrir los manuales (usuario e instalación)'
     echo ' REVISIÓN'
-    echo '  [9]  Abrir phpMyAdmin (ver la base de datos)'
+    echo '  [9]  Abrir Adminer (ver la base de datos)'
     echo '  [10] Ejecutar TODAS las pruebas + abrir reporte'
     echo '  [11] Ver estado de los servicios'
     echo '  [12] Ver registros (logs) en vivo'
@@ -552,7 +556,7 @@ ejecutar() {
         6 | abrir) requiere_encendido && abrir "$(url_web)" ;;
         7 | credenciales) accion_credenciales ;;
         8 | manual) accion_manual ;;
-        9 | phpmyadmin) requiere_encendido && { abrir "http://localhost:$(puerto_pma)"; info 'Usuario y contraseña: opción [7].'; } ;;
+        9 | adminer) requiere_encendido && { abrir "http://localhost:$(puerto_adminer)"; info 'Usuario y contraseña: opción [7].'; } ;;
         10 | pruebas) accion_pruebas ;;
         11 | estado) accion_estado ;;
         12 | logs) accion_logs ;;

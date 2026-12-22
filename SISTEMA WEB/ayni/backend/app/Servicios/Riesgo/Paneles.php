@@ -3,6 +3,7 @@
 namespace App\Servicios\Riesgo;
 
 use App\Models\Usuario;
+use App\Servicios\Nube\Plan;
 use App\Support\AulasDelUsuario;
 use App\Support\Calendario;
 use App\Support\Cursos;
@@ -54,10 +55,10 @@ class Paneles
         }
         $aulas = $this->aulas($usuario, $periodo->id, $f);
         $modelo = DB::table('modelo_ml')->where('activo', true)->first(['id', 'nombre', 'version']);
-        $actuales = $this->predicciones($aulas->all(), $bimestre->id, $modelo?->id);
+        $actuales = $this->predicciones($aulas->all(), $bimestre->id);
 
         $anterior = $bimestres->filter(fn ($b) => $b->numero < $bimestre->numero)->last();
-        $previas = $anterior ? $this->predicciones($aulas->all(), $anterior->id, $modelo?->id) : collect();
+        $previas = $anterior ? $this->predicciones($aulas->all(), $anterior->id) : collect();
         $cuenta = fn (Collection $p, string $n) => $p->where('nivel_riesgo', $n)->count();
 
         $alertas = DB::table('alerta_estudiantil as al')->join('matricula as m', 'm.id', '=', 'al.matricula_id')
@@ -70,6 +71,8 @@ class Paneles
             'bimestres' => $bimestres->filter(fn ($b) => $b->fecha_inicio <= today()->toDateString())->map(fn ($b) => ['id' => $b->id, 'nombre' => $b->nombre])->values()->all(),
             'ambito' => $esAdmin ? 'Toda la institución' : AulasDelUsuario::nombreAmbito($docente, $periodo->id),
             'es_coordinador' => ! $esAdmin,
+            'con_ia' => MotorIa::activo(),
+            'predicciones_libres' => $esAdmin && MotorIa::activo() ? Plan::prediccionesLibres() : null,
             'modelo' => $modelo ? "{$modelo->nombre} {$modelo->version}" : null,
             'actualizado' => ($u = $actuales->max('fecha')) ? Carbon::parse($u)->toIso8601String() : null,
             'kpis' => [
@@ -91,13 +94,13 @@ class Paneles
     }
 
     /** La última predicción de cada matrícula activa del bimestre */
-    private function predicciones(array $aulas, int $bimestreId, ?int $modelo): Collection
+    private function predicciones(array $aulas, int $bimestreId): Collection
     {
-        if (! $aulas || ! $modelo) {
+        if (! $aulas) {
             return collect();
         }
         $ultimas = DB::table('prediccion_riesgo as p')->join('matricula as m', 'm.id', '=', 'p.matricula_id')
-            ->where('p.subperiodo_id', $bimestreId)->where('p.modelo_id', $modelo)->whereIn('m.aula_id', $aulas)->where('m.estado', 'ACTIVA')
+            ->where('p.subperiodo_id', $bimestreId)->whereIn('m.aula_id', $aulas)->where('m.estado', 'ACTIVA')
             ->selectRaw('MAX(p.id) as id')->groupBy('p.matricula_id');
 
         return DB::table('prediccion_riesgo as p')->join('matricula as m', 'm.id', '=', 'p.matricula_id')
@@ -117,14 +120,14 @@ class Paneles
         })->sortByDesc(fn ($a) => [$a['ALTO'] + $a['MEDIO'], $a['ALTO']])->values()->all();
     }
 
-    /** Qué reglas se activan más entre los estudiantes en riesgo medio o alto */
+    /** Qué señales pesan más entre los estudiantes en riesgo medio o alto */
     private function factores(Collection $actuales): array
     {
         $enRiesgo = $actuales->whereIn('nivel_riesgo', ['ALTO', 'MEDIO']);
         if ($enRiesgo->isEmpty()) {
             return [];
         }
-        $conteo = DB::table('factor_riesgo')->whereIn('prediccion_id', $enRiesgo->pluck('id'))
+        $conteo = DB::table('factor_riesgo')->whereIn('prediccion_id', $enRiesgo->pluck('id'))->where('contribucion', '>=', MotorIa::RELEVANTE)
             ->selectRaw('variable, COUNT(DISTINCT prediccion_id) as estudiantes')->groupBy('variable')->pluck('estudiantes', 'variable');
 
         return collect(MotorReglas::TITULOS)->map(fn ($titulo, $variable) => [
@@ -132,7 +135,7 @@ class Paneles
             'titulo' => $titulo,
             'estudiantes' => (int) ($conteo[$variable] ?? 0),
             'porcentaje' => (int) round(100 * ($conteo[$variable] ?? 0) / $enRiesgo->count()),
-        ])->sortByDesc('estudiantes')->values()->all();
+        ])->filter(fn ($f) => $f['estudiantes'] > 0)->sortByDesc('estudiantes')->values()->all();
     }
 
     private function atencion(Collection $actuales, Collection $abiertas): array

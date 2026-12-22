@@ -10,10 +10,10 @@ test.describe('página de estado del sistema', () => {
 
     await page.goto('/estado')
 
-    await expect(page).toHaveTitle('AYNI')
+    await expect(page).toHaveTitle(/AYNI$/)
     await expect(page.getByRole('heading', { name: 'Estado del sistema' })).toBeVisible()
     await expect(page.getByTestId('indicador-API')).toHaveText(/AYNI \d+\.\d+\.\d+/)
-    await expect(page.getByTestId('indicador-Base de datos')).toHaveText(/MySQL|MariaDB/)
+    await expect(page.getByTestId('indicador-Base de datos')).toHaveText(/PostgreSQL 18/)
     await expect(page.getByTestId('indicador-PHP')).toHaveText(/^8\.1\./)
     expect(errores).toEqual([])
   })

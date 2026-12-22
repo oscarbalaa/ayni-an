@@ -18,8 +18,7 @@ return new class extends Migracion
 
     public function down(): void
     {
-        // DROP CONSTRAINT sirve en MySQL 8 y en MariaDB (el hosting)
-        DB::statement('ALTER TABLE `estudiante` DROP CONSTRAINT `ck_estudiante_origen`');
+        DB::statement('ALTER TABLE estudiante DROP CONSTRAINT ck_estudiante_origen');
         Schema::table('estudiante', fn (Blueprint $t) => $t->dropColumn('origen'));
     }
 };

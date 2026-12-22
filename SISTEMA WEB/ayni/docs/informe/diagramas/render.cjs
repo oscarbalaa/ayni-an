@@ -1,14 +1,16 @@
 // Uso: node render.cjs entrada.html salida.png [ancho]
-const { chromium } = require('playwright');
+// AYNI_NODE: carpeta con node_modules (playwright-core, mermaid) · AYNI_CHROMIUM: navegador ya instalado
+const MODULOS = process.env.AYNI_NODE ?? '.';
+const { chromium } = require(process.env.AYNI_NODE ? `${MODULOS}/node_modules/playwright-core` : 'playwright');
 const fs = require('node:fs');
 const path = require('node:path');
 (async () => {
 const [,, entrada, salida, ancho = '1600'] = process.argv;
-const b = await chromium.launch();
+const b = await chromium.launch(process.env.AYNI_CHROMIUM ? { executablePath: process.env.AYNI_CHROMIUM } : {});
 const p = await b.newPage({ viewport: { width: +ancho, height: 900 }, deviceScaleFactor: 2 });
 if (entrada.endsWith('.mmd')) {
   const src = fs.readFileSync(entrada, 'utf8');
-  const lib = path.resolve('node_modules/mermaid/dist/mermaid.min.js');
+  const lib = path.resolve(MODULOS, 'node_modules/mermaid/dist/mermaid.min.js');
   await p.setContent(`<html><body style="margin:0;background:#fff"><div id="d"></div></body></html>`);
   await p.addScriptTag({ path: lib });
   await p.evaluate(async (src) => {

@@ -1,0 +1,20 @@
+<html><head><meta charset="utf-8"><style>body{margin:0;background:#fff;font-family:Arial}text{font-family:Arial}</style><script src="cajas.js"></script></head><body><script>
+const L=lienzo(1240,620);
+L.caja(20,240,190,120,'Navegador',['PC, tableta o celular','React 19 (una página)','token de sesión'],'azul');
+L.grupo(260,20,960,580,'VPS Hostinger KVM 1 · São Paulo · Ubuntu 24.04 · Docker Compose','verde');
+L.caja(285,240,190,130,'Caddy',['HTTPS automático','único con puertos','abiertos (80 y 443)'],'gris');
+L.caja(540,210,260,190,'Académico',['Apache + PHP 8.1','API /api/v1 (Laravel 10)','y aplicación React','AYNI_MODO=web:','un colegio, sin planes'],'verde');
+L.caja(900,70,290,110,'IA',['FastAPI · mismo modelo','que en la versión Cloud'],'morado');
+L.caja(900,220,290,110,'Archivos',['FastAPI · misma imagen','que en AWS Lambda'],'morado');
+L.caja(900,400,290,110,'PostgreSQL 18',['solo red interna','respaldo diario, 7 días'],'naranja');
+L.caja(540,460,260,100,'Adminer',['acceso del docente a la base','doble contraseña'],'gris');
+L.caja(285,460,190,100,'Prometheus y Grafana',['opcional','por túnel SSH'],'gris',true);
+L.flecha([[210,300],[285,300]],'HTTPS',{lx:222,ly:292});
+L.flecha([[475,300],[540,300]],'HTTP',{lx:488,ly:292});
+L.flecha([[800,240],[850,240],[850,125],[900,125]],'JSON',{lx:856,ly:117});
+L.flecha([[800,280],[900,280]],'JSON',{lx:856,ly:272});
+L.flecha([[800,370],[850,370],[850,455],[900,455]],'SQL',{lx:856,ly:447});
+L.flecha([[800,510],[850,510],[850,480],[900,480]],'',{});
+L.flecha([[380,370],[380,430],[670,430],[670,460]],'/bd/',{lx:500,ly:424});
+L.texto(900,350,'Los archivos se guardan en un volumen de Docker',{tam:12});
+</script></body></html>

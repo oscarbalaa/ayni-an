@@ -4,9 +4,12 @@ namespace App\Http\Controllers\Api\V1\Admin;
 
 use App\Http\Controllers\Concerns\RespondeJson;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\Estructura\IdentidadRequest;
 use App\Http\Requests\Admin\Estructura\InstitucionRequest;
+use App\Servicios\Archivos;
 use App\Support\Auditoria;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 
@@ -38,5 +41,43 @@ class InstitucionController extends Controller
         });
 
         return $this->json(['mensaje' => 'Datos del colegio guardados.'] + $this->show()->getData(true));
+    }
+
+    /** Configuración institucional: lo que se ve en el portal */
+    public function identidad(IdentidadRequest $request): JsonResponse
+    {
+        $datos = $request->validated();
+        DB::transaction(function () use ($datos) {
+            DB::table('institucion')->update($datos);
+            Auditoria::registrar('ACTUALIZAR', 'institucion', DB::table('institucion')->value('id'), $datos);
+        });
+
+        return $this->json(['mensaje' => 'Configuración guardada.'] + $this->show()->getData(true));
+    }
+
+    public function logo(Request $request, Archivos $archivos): JsonResponse
+    {
+        $request->validate(['logo' => ['required', 'file']], ['logo.*' => 'Elige la imagen del logo.']);
+        $archivos->validarLogo($request->file('logo'));
+        $this->cambiarLogo($archivos->guardar($request->file('logo'), 'logos', $request->user()->id), $archivos);
+
+        return $this->json(['mensaje' => 'Logo actualizado.'] + $this->show()->getData(true));
+    }
+
+    public function quitarLogo(Archivos $archivos): JsonResponse
+    {
+        $this->cambiarLogo(null, $archivos);
+
+        return $this->json(['mensaje' => 'Logo quitado.'] + $this->show()->getData(true));
+    }
+
+    private function cambiarLogo(?int $nuevo, Archivos $archivos): void
+    {
+        $anterior = DB::table('institucion')->value('logo_id');
+        DB::table('institucion')->update(['logo_id' => $nuevo]);
+        if ($anterior) {
+            $archivos->borrar($anterior);
+        }
+        Auditoria::registrar('CAMBIAR_LOGO', 'institucion', DB::table('institucion')->value('id'));
     }
 }

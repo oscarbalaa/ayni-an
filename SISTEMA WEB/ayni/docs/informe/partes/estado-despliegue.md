@@ -1,0 +1,1 @@
+Las dos versiones funcionan y se probaron en local con las mismas imágenes que se publican. **Pendiente al cierre de este documento:** publicar en Google Cloud, AWS y el VPS, que necesita las cuentas del grupo. Las evidencias con dirección pública se agregan en la sección de despliegue cuando existan.

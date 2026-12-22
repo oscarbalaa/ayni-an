@@ -1,91 +1,138 @@
-import { BellRing, CalendarCheck, ChartColumn, GraduationCap, Lock, MapPin, School, Sprout, Users } from 'lucide-react'
-import type { ReactNode } from 'react'
+import {
+  CalendarCheck,
+  ChartNoAxesColumn,
+  Check,
+  ClipboardList,
+  FileText,
+  Mail,
+  MapPin,
+  Menu,
+  Phone,
+  SlidersHorizontal,
+  Users,
+  X,
+  type LucideIcon,
+} from 'lucide-react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import logoAyni from '@/assets/logo-ayni.svg'
 import { Ilustracion } from '@/components/Ilustracion'
+import { LogoColegio } from '@/components/LogoColegio'
 import { Button } from '@/components/ui/button'
+import { pedir } from '@/lib/api'
+import { useT } from '@/lib/idioma'
 import { IMG } from '@/lib/imagenes'
-import { useRevelar } from '@/lib/useRevelar'
+import { incluye, miles, type Plan } from '@/lib/plan'
+import { usePortal } from '@/lib/portal'
 import { cn } from '@/lib/utils'
 
-const ANIO = new Date().getFullYear()
+const REDONDO = 'rounded-full'
 
+// Una sola landing para las dos versiones: en Cloud agrega exploración, piloto y planes
 export default function Landing() {
+  const { modo } = usePortal()
+  const cloud = modo === 'cloud'
   return (
     <div data-tema="estudiante" className="min-h-screen bg-superficie text-texto">
-      <Encabezado />
+      <Encabezado cloud={cloud} />
       <main>
-        <Portada />
-        <QueEsAyni />
-        <Descubre />
+        <Portada cloud={cloud} />
+        <Beneficios cloud={cloud} />
+        {cloud && <Piloto />}
+        {cloud && <Planes />}
         <PikiYTambo />
-        <Contacto />
+        {!cloud && <Contacto />}
       </main>
-      <footer className="bg-tinta px-4 py-8 text-center text-sm text-white/85">
-        <p>AYNI · Plataforma de gestión académica y seguimiento del estudiante</p>
-        <p className="mt-1">Grupo 02 · Aplicaciones en la Nube · Universidad Nacional del Santa · {ANIO}</p>
-      </footer>
+      <Pie cloud={cloud} />
     </div>
   )
 }
 
-function Encabezado() {
+function Encabezado({ cloud }: { cloud: boolean }) {
+  const t = useT()
+  const [abierto, setAbierto] = useState(false)
+  const enlaces = [
+    ['#descubre', 'Descubre Ayni'],
+    ['#beneficios', 'Beneficios'],
+    ...(cloud ? [['#planes', 'Planes']] : []),
+    ['#piki-y-tambo', 'Piki y Tambo'],
+    ['#contacto', 'Contacto'],
+  ]
   return (
     <header className="sticky top-0 z-20 border-b border-borde bg-superficie/95 backdrop-blur">
-      <div className="mx-auto flex h-18 max-w-6xl items-center gap-4 px-4 sm:px-6">
+      <div className="mx-auto flex h-18 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
         <Link to="/" aria-label="Ayni, inicio">
           <img src={logoAyni} alt="Ayni" width={110} height={53} className="h-11 w-auto" />
         </Link>
-        <nav aria-label="Secciones" className="ml-auto hidden gap-8 font-semibold md:flex">
-          <a href="#descubre" className="hover:text-accion">
-            Descubre Ayni
-          </a>
-          <a href="#piki-y-tambo" className="hover:text-accion">
-            Piki y Tambo
-          </a>
-          <a href="#contacto" className="hover:text-accion">
-            Contacto
-          </a>
-        </nav>
-        <Link
-          to="/ingresar/administracion"
-          className="ml-auto flex items-center gap-2 font-semibold hover:text-accion md:ml-8"
+        <nav
+          id="menu-landing"
+          aria-label="Secciones"
+          className={cn(
+            'absolute inset-x-0 top-full flex-col gap-1 border-b border-borde bg-superficie p-4 font-semibold md:static md:flex md:flex-row md:gap-8 md:border-0 md:p-0',
+            abierto ? 'flex' : 'hidden',
+          )}
         >
-          <Lock className="size-5" aria-hidden />
-          <span className="hidden sm:inline">Administración</span>
-          <span className="sr-only sm:hidden">Acceso administrativo</span>
-        </Link>
+          {enlaces.map(([ancla, texto]) => (
+            <a key={ancla} href={ancla} onClick={() => setAbierto(false)} className="py-2 hover:text-accion">
+              {t(texto)}
+            </a>
+          ))}
+        </nav>
+        <div className="flex items-center gap-2">
+          <Button asChild variante="secundario" className={cn(REDONDO, 'border')}>
+            <Link to="/ingresar">{t('Ingresar')}</Link>
+          </Button>
+          <button
+            type="button"
+            className="grid size-11 cursor-pointer place-items-center rounded-lg md:hidden"
+            onClick={() => setAbierto((a) => !a)}
+            aria-expanded={abierto}
+            aria-controls="menu-landing"
+            aria-label={abierto ? 'Cerrar menú' : 'Abrir menú'}
+          >
+            {abierto ? <X className="size-6" aria-hidden /> : <Menu className="size-6" aria-hidden />}
+          </button>
+        </div>
       </div>
     </header>
   )
 }
 
-function Portada() {
-  const palabras = ['Señales', 'claras']
+function Portada({ cloud }: { cloud: boolean }) {
+  const t = useT()
+  const portal = usePortal()
   return (
-    <section className="relative overflow-hidden bg-gradient-to-b from-[#fdf3e4] to-superficie pt-10 sm:pt-14">
-      <div className="relative z-10 mx-auto flex max-w-4xl flex-col items-center px-4 text-center">
-        <h1 className="text-5xl leading-[1.05] font-black tracking-tight sm:text-7xl">
-          <span className="block text-primario">
-            {palabras.map((p, i) => (
-              <span key={p} className="palabra-animada" style={{ animationDelay: `${i * 0.15}s` }}>
-                {p}
-                {i < palabras.length - 1 && ' '}
-              </span>
-            ))}
-          </span>
-          <span className="block text-acento">
-            <span className="palabra-animada" style={{ animationDelay: '0.35s' }}>
-              para acompañar mejor
-            </span>
-          </span>
+    <section id="descubre" className="relative scroll-mt-20 overflow-hidden pt-10 sm:pt-14">
+      <div className="relative z-10 mx-auto flex max-w-5xl flex-col items-center px-4 text-center">
+        {!cloud && portal.nombre && (
+          <p className="mb-4 flex items-center gap-3 text-lg font-bold">
+            <LogoColegio portal={portal} className="size-11" />
+            {portal.nombre}
+          </p>
+        )}
+        <h1 className="text-5xl leading-[1.08] font-black tracking-tight sm:text-7xl">
+          <span className="palabra-animada block text-accion">{t('Señales claras')}</span>{' '}
+          <span className="palabra-animada block text-acento [animation-delay:0.2s]">{t('para acompañar mejor')}</span>
         </h1>
-        <p className="mt-5 max-w-xl text-lg font-semibold text-texto-suave sm:text-xl">
-          Información clara para acompañar cada trayectoria educativa.
+        <p className="mt-4 max-w-2xl text-lg font-semibold">
+          Simulacros, asistencia y alertas académicas en un solo portal para tu colegio.
         </p>
-        <Button asChild tamano="grande" className="mt-7 w-full max-w-xs rounded-full">
-          <Link to="/ingresar">Ingresar</Link>
-        </Button>
+        <div className="mt-5 flex flex-wrap justify-center gap-3">
+          {cloud ? (
+            <>
+              <Button asChild className={REDONDO}>
+                <Link to="/explorar">Explorar gratis</Link>
+              </Button>
+              <Button asChild variante="secundario" className={cn(REDONDO, 'border')}>
+                <a href="#planes">Ver planes</a>
+              </Button>
+            </>
+          ) : (
+            <Button asChild tamano="grande" className={REDONDO}>
+              <Link to="/ingresar">{t('Ingresar')}</Link>
+            </Button>
+          )}
+        </div>
       </div>
       <Ilustracion
         imagen={IMG.colinas}
@@ -93,215 +140,329 @@ function Portada() {
         loading="eager"
         fetchPriority="high"
         alt="Paisaje de colinas, chacras y casitas andinas"
-        className="relative -mt-6 h-auto w-full sm:-mt-16"
+        className="relative -mt-4 h-auto w-full sm:-mt-40"
       />
     </section>
   )
 }
 
-function Seccion({
-  id,
-  titulo,
-  children,
-  className,
-}: {
-  id: string
-  titulo: string
-  children: ReactNode
-  className?: string
-}) {
-  const revelar = useRevelar<HTMLDivElement>()
+function Titulo({ id, children, detalle }: { id: string; children: string; detalle?: string }) {
   return (
-    <section id={id} aria-labelledby={`${id}-titulo`} className={cn('scroll-mt-20 px-4 py-16 sm:py-20', className)}>
-      <div {...revelar} className="revelar mx-auto max-w-6xl">
-        <h2
-          id={`${id}-titulo`}
-          className="flex items-center justify-center gap-3 text-center text-3xl font-black text-acento sm:text-4xl"
-        >
-          <Sprout className="size-9 text-primario" aria-hidden />
-          {titulo}
-        </h2>
+    <div className="text-center">
+      <h2 id={id} className="text-3xl font-black text-acento sm:text-4xl">
         {children}
+      </h2>
+      {detalle && <p className="mt-2 text-lg text-texto-suave">{detalle}</p>}
+    </div>
+  )
+}
+
+const BENEFICIOS: { icono: LucideIcon; titulo: string; texto: string; verde?: boolean }[] = [
+  {
+    icono: FileText,
+    titulo: 'Simulacros con tus reglas',
+    texto: 'Carga resultados con su propio puntaje y publica la nota vigesimal por asignatura.',
+  },
+  {
+    icono: CalendarCheck,
+    titulo: 'Asistencia con trazabilidad',
+    texto: 'Consulta quién registró cada clase, cuándo lo hizo y qué cambió después.',
+    verde: true,
+  },
+  {
+    icono: ChartNoAxesColumn,
+    titulo: 'Alertas de IA explicables',
+    texto: 'Revisa qué señales influyeron en la alerta y registra la decisión del tutor.',
+  },
+  {
+    icono: Users,
+    titulo: 'Portal para estudiantes y familias',
+    texto: 'Notas, asistencia y actividades se consultan desde la cuenta del estudiante, en casa o en el celular.',
+    verde: true,
+  },
+]
+
+function Beneficios({ cloud }: { cloud: boolean }) {
+  return (
+    <section id="beneficios" aria-labelledby="titulo-beneficios" className="scroll-mt-20 px-4 py-14 sm:px-6">
+      <div className="mx-auto max-w-6xl">
+        <Titulo
+          id="titulo-beneficios"
+          detalle="Organiza el trabajo de coordinación y comparte información clara con docentes y familias."
+        >
+          Lo que AYNI resuelve en tu colegio
+        </Titulo>
+        <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {BENEFICIOS.map((b) => (
+            <li
+              key={b.titulo}
+              className={cn('rounded-2xl border border-borde p-5', b.verde ? 'bg-acento/5' : 'bg-marfil/40')}
+            >
+              <span
+                className={cn(
+                  'grid size-11 place-items-center rounded-xl',
+                  b.verde ? 'bg-acento/12 text-acento' : 'bg-primario-suave text-accion',
+                )}
+                aria-hidden
+              >
+                <b.icono className="size-6" />
+              </span>
+              <h3 className="mt-3 text-lg font-extrabold">{b.titulo}</h3>
+              <p className="mt-1 text-texto-suave">{b.texto}</p>
+            </li>
+          ))}
+        </ul>
+        <ul className="mt-4 grid gap-4 md:grid-cols-2">
+          <li className="rounded-2xl border border-borde bg-acento/6 px-5 py-4">
+            <h3 className="font-extrabold">Tu colegio, con su propia identidad</h3>
+            <p className="text-texto-suave">
+              Personaliza el portal con tu logo, tus datos institucionales y tu idioma.
+            </p>
+          </li>
+          <li className="rounded-2xl border border-borde bg-acento/6 px-5 py-4">
+            <h3 className="font-extrabold">{cloud ? 'Operación Cloud administrada' : 'Instalado para tu colegio'}</h3>
+            <p className="text-texto-suave">
+              {cloud
+                ? 'El servicio contempla respaldos, monitoreo y soporte en horario hábil.'
+                : 'Funciona en un servidor propio, con respaldos y sin cuotas mensuales de AYNI.'}
+            </p>
+          </li>
+        </ul>
+        <p className="mt-4 text-center text-texto-suave">
+          AYNI apoya el trabajo académico interno del colegio y complementa su registro oficial en el SIAGIE.
+        </p>
       </div>
     </section>
   )
 }
 
-function QueEsAyni() {
-  const ideas = [
-    {
-      icono: <CalendarCheck />,
-      titulo: 'Todo en un solo lugar',
-      texto: 'Asistencia, notas, actividades e incidencias de cada estudiante, sin hojas de cálculo sueltas.',
-    },
-    {
-      icono: <BellRing />,
-      titulo: 'Alertas a tiempo',
-      texto: 'Cuando las faltas aumentan o las notas bajan, el tutor recibe una alerta con los motivos.',
-    },
-    {
-      icono: <Users />,
-      titulo: 'Acompañar juntos',
-      texto: 'Docentes, coordinación y administración ven la misma información para decidir mejor.',
-    },
+function Piloto() {
+  const pasos: [LucideIcon, string][] = [
+    [SlidersHorizontal, 'Configura las equivalencias de evaluación'],
+    [ClipboardList, 'Revisa y publica los resultados'],
+    [ChartNoAxesColumn, 'Prioriza casos y registra el seguimiento'],
   ]
   return (
-    <Seccion id="que-es" titulo="¿Qué es Ayni?">
-      <p className="mx-auto mt-6 max-w-3xl text-center text-lg text-texto-suave">
-        <strong className="text-texto">Ayni</strong> es una palabra quechua que significa <em>reciprocidad</em>: hoy por
-        ti, mañana por mí. Así entendemos la escuela: una comunidad que se acompaña. AYNI reúne la información académica
-        del colegio para detectar a tiempo a quien necesita apoyo.
-      </p>
-      <ul className="mt-10 grid gap-5 md:grid-cols-3">
-        {ideas.map((i) => (
-          <li key={i.titulo} className="rounded-2xl border border-borde bg-fondo p-6">
-            <span
-              className="grid size-12 place-items-center rounded-full bg-primario-suave text-primario-oscuro [&_svg]:size-6"
-              aria-hidden
+    <section aria-labelledby="titulo-piloto" className="border-y border-borde bg-marfil px-4 py-12 sm:px-6">
+      <div className="mx-auto grid max-w-6xl items-center gap-8 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+        <div>
+          <h2 id="titulo-piloto" className="text-3xl font-black text-acento">
+            Prueba AYNI con tu propio simulacro
+          </h2>
+          <p className="mt-2 max-w-xl text-lg text-texto-suave">
+            Piloto de 30 días en un grado. Configuramos tus equivalencias y medimos el tiempo de publicación, las
+            correcciones y la demora de los avisos de asistencia.
+          </p>
+          <Button asChild variante="secundario" className={cn(REDONDO, 'mt-4 border')}>
+            <Link to="/contacto?tipo=piloto">Solicitar piloto</Link>
+          </Button>
+        </div>
+        <ul className="flex flex-col gap-2">
+          {pasos.map(([Icono, texto]) => (
+            <li
+              key={texto}
+              className="flex items-center gap-3 rounded-xl border border-borde bg-superficie px-4 py-3 font-bold"
             >
-              {i.icono}
-            </span>
-            <h3 className="mt-4 text-xl font-extrabold">{i.titulo}</h3>
-            <p className="mt-2 text-texto-suave">{i.texto}</p>
-          </li>
-        ))}
-      </ul>
-    </Seccion>
+              <Icono className="size-5 text-accion" aria-hidden /> {texto}
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
   )
 }
 
-function Descubre() {
-  const perfiles = [
-    {
-      tema: 'estudiante',
-      icono: <School />,
-      titulo: 'Estudiantes',
-      puntos: [
-        'Consulta tus notas y tu asistencia',
-        'Revisa tu horario y tus actividades',
-        'Entrega tus trabajos en PDF',
-      ],
-    },
-    {
-      tema: 'docente',
-      icono: <GraduationCap />,
-      titulo: 'Docentes',
-      puntos: [
-        'Registra asistencia y notas en minutos',
-        'Publica los promedios del bimestre',
-        'Atiende las alertas de tus estudiantes',
-      ],
-    },
-    {
-      tema: 'admin',
-      icono: <ChartColumn />,
-      titulo: 'Coordinación y administración',
-      puntos: [
-        'Panel de riesgo de todo el colegio',
-        'Matrículas, horarios y estructura académica',
-        'Reportes y boletas en PDF y Excel',
-      ],
-    },
-  ]
+function Planes() {
+  const [planes, setPlanes] = useState<Plan[] | null>(null)
+  const [fallo, setFallo] = useState(false)
+  useEffect(() => {
+    pedir<{ planes: Plan[] }>('/nube/planes')
+      .then((r) => setPlanes(r.planes))
+      .catch(() => setFallo(true))
+  }, [])
+  const gratis = planes?.find((p) => p.codigo === 'gratis')
+
   return (
-    <Seccion id="descubre" titulo="Descubre Ayni" className="bg-fondo">
-      <ul className="mt-10 grid gap-5 md:grid-cols-3">
-        {perfiles.map((p) => (
-          <li key={p.titulo} data-tema={p.tema} className="rounded-2xl border border-borde bg-superficie p-6">
-            <span
-              className="grid size-12 place-items-center rounded-xl bg-primario-suave text-primario-oscuro [&_svg]:size-6"
-              aria-hidden
-            >
-              {p.icono}
-            </span>
-            <h3 className="mt-4 text-xl font-extrabold text-primario-oscuro">{p.titulo}</h3>
-            <ul className="mt-3 flex flex-col gap-2 text-texto-suave">
-              {p.puntos.map((punto) => (
-                <li key={punto} className="flex gap-2">
-                  <span className="mt-2 size-2 shrink-0 rounded-full bg-primario" aria-hidden />
-                  {punto}
+    <section id="planes" aria-labelledby="titulo-planes" className="scroll-mt-20 bg-fondo px-4 py-14 sm:px-6">
+      <div className="mx-auto max-w-6xl">
+        <Titulo
+          id="titulo-planes"
+          detalle="Precio mensual por institución con IGV. Elige según tu matrícula y volumen de uso."
+        >
+          Planes Cloud para tu colegio
+        </Titulo>
+        <div className="mt-8 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-borde bg-acento/8 p-5">
+          <div>
+            <h3 className="text-xl font-extrabold">Exploración gratis · S/ 0</h3>
+            <p className="text-texto-suave">
+              Empieza sin tarjeta con 1 salón y hasta {gratis?.estudiantes ?? 40} estudiantes. Contrata un plan para
+              crear otro salón o ampliar el cupo.
+            </p>
+          </div>
+          <Button asChild className={cn(REDONDO, 'bg-acento hover:bg-acento/90')}>
+            <Link to="/explorar">Explorar gratis</Link>
+          </Button>
+        </div>
+        {fallo && (
+          <p role="alert" className="mt-6 text-center font-semibold text-peligro">
+            No pudimos cargar los planes. Recarga la página en unos minutos.
+          </p>
+        )}
+        <ul className="mt-4 grid min-h-80 gap-4 lg:grid-cols-3">
+          {planes
+            ?.filter((p) => p.codigo !== 'gratis')
+            .map((p) => {
+              const destacado = p.codigo === 'academico'
+              return (
+                <li
+                  key={p.codigo}
+                  className={cn(
+                    'flex flex-col rounded-2xl border bg-superficie p-6',
+                    destacado ? 'border-2 border-accion bg-marfil' : 'border-borde',
+                  )}
+                >
+                  <p
+                    className={cn(
+                      'self-start text-sm',
+                      destacado
+                        ? 'rounded-full bg-primario-suave px-2.5 py-1 font-bold text-accion-hover'
+                        : 'text-texto-suave',
+                    )}
+                  >
+                    {p.publico}
+                  </p>
+                  <h3 className="mt-1 text-2xl font-extrabold">{p.nombre}</h3>
+                  <p className="mt-1">
+                    <span className="text-4xl font-black text-acento">S/ {miles(p.precio)}</span>{' '}
+                    <span className="text-texto-suave">/ mes</span>
+                  </p>
+                  <ul className="mt-4 mb-6 flex flex-1 flex-col gap-2">
+                    {incluye(p).map((x) => (
+                      <li key={x} className="flex gap-2.5">
+                        <Check className="mt-1 size-4 shrink-0 text-acento" aria-hidden /> {x}
+                      </li>
+                    ))}
+                  </ul>
+                  <Button
+                    asChild
+                    variante={destacado ? 'principal' : 'secundario'}
+                    className={cn(REDONDO, !destacado && 'border')}
+                  >
+                    <Link to={`/comprar/${p.codigo}`}>Contratar plan {p.nombre}</Link>
+                  </Button>
                 </li>
-              ))}
-            </ul>
-          </li>
-        ))}
-      </ul>
-    </Seccion>
+              )
+            })}
+        </ul>
+        <p className="mt-5 text-center text-texto-suave">
+          Todos incluyen gestión académica, simulacros, portal del estudiante, identidad institucional, alertas
+          revisables y soporte en horario hábil.
+          <br />
+          Cada evaluación exitosa de riesgo por estudiante y corte usa una predicción.
+        </p>
+        <p className="mt-4 rounded-xl border border-borde bg-marfil px-4 py-3">
+          <strong>Renovación mensual.</strong> Si tu plan vence, tendrás 40 días calendario para renovar o exportar tus
+          datos en modo de solo lectura. Al terminar el plazo comienza su eliminación definitiva.
+        </p>
+      </div>
+    </section>
   )
 }
 
 function PikiYTambo() {
   return (
-    <Seccion id="piki-y-tambo" titulo="Piki y Tambo">
-      <p className="mx-auto mt-6 max-w-2xl text-center text-lg text-texto-suave">
-        Dos amigos de los Andes que te acompañan dentro de AYNI.
-      </p>
-      <div className="mt-10 grid gap-6 md:grid-cols-2">
-        <article className="flex flex-col items-center gap-4 rounded-3xl bg-[#fdf0e6] p-6 text-center sm:flex-row sm:text-left">
-          <Ilustracion
-            imagen={IMG.piki}
-            sizes="160px"
-            alt="Piki, una vizcacha sonriente"
-            className="flotar h-auto w-40 shrink-0"
-          />
-          <div>
-            <h3 className="text-2xl font-black text-primario-oscuro">Piki</h3>
-            <p className="mt-2 text-texto-suave">
-              Una vizcacha curiosa que acompaña a los estudiantes: te recuerda tus actividades y celebra tus avances.
-            </p>
-          </div>
-        </article>
-        <article
-          data-tema="docente"
-          className="flex flex-col items-center gap-4 rounded-3xl bg-cielo/70 p-6 text-center sm:flex-row sm:text-left"
-        >
-          <Ilustracion
-            imagen={IMG.tambo}
-            sizes="160px"
-            alt="Tambo, un oso de anteojos saludando"
-            className="flotar h-auto w-40 shrink-0 [animation-delay:1s]"
-          />
-          <div>
-            <h3 className="text-2xl font-black text-primario-oscuro">Tambo</h3>
-            <p className="mt-2 text-texto-suave">
-              Un oso de anteojos paciente que acompaña a los docentes: ordena la información para que el tiempo rinda en
-              el aula.
-            </p>
-          </div>
-        </article>
+    <section id="piki-y-tambo" aria-labelledby="titulo-piki" className="scroll-mt-20 px-4 py-10 sm:px-6">
+      <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-8">
+        <div>
+          <h2 id="titulo-piki" className="text-3xl font-black text-acento">
+            Conoce a Piki y Tambo
+          </h2>
+          <p className="mt-2 text-lg text-texto-suave">
+            Son los personajes de AYNI que acompañan a estudiantes y docentes en el portal.
+          </p>
+        </div>
+        <ul className="flex gap-10 pr-6 text-center font-bold text-acento">
+          <li>
+            <Ilustracion imagen={IMG.piki} sizes="130px" alt="" className="h-32 w-auto" />
+            <p>Piki</p>
+          </li>
+          <li>
+            <Ilustracion imagen={IMG.tambo} sizes="130px" alt="" className="h-32 w-auto" />
+            <p>Tambo</p>
+          </li>
+        </ul>
       </div>
-    </Seccion>
+    </section>
   )
 }
 
+/** Versión web: los datos que el colegio puso en su configuración institucional */
 function Contacto() {
+  const t = useT()
+  const p = usePortal()
+  const datos = [
+    [MapPin, 'Dirección', p.direccion],
+    [Phone, 'Teléfono', p.telefono],
+    [Mail, 'Correo', p.correo],
+  ] as const
   return (
-    <Seccion id="contacto" titulo="Contacto" className="bg-fondo">
-      <div className="mx-auto mt-8 grid max-w-3xl gap-5 sm:grid-cols-2">
-        <div className="rounded-2xl border border-borde bg-superficie p-6">
-          <h3 className="flex items-center gap-2 text-lg font-extrabold">
-            <School className="size-5 text-primario" aria-hidden /> Institución
+    <section id="contacto" aria-labelledby="titulo-contacto" className="scroll-mt-20 bg-fondo px-4 py-14 sm:px-6">
+      <div className="mx-auto max-w-4xl">
+        <Titulo id="titulo-contacto">{t('Contacto')}</Titulo>
+        <div className="mt-8 rounded-2xl border border-borde bg-superficie p-6">
+          <h3 className="flex items-center gap-3 text-xl font-extrabold">
+            <LogoColegio portal={p} className="size-12" /> {p.nombre ?? 'Tu colegio'}
           </h3>
-          <p className="mt-2 font-semibold">IEP El Señor es mi Pastor</p>
-          <p className="mt-1 flex items-start gap-2 text-texto-suave">
-            <MapPin className="mt-0.5 size-4 shrink-0" aria-hidden /> Nuevo Chimbote, Áncash · UGEL Santa
-          </p>
-        </div>
-        <div className="rounded-2xl border border-borde bg-superficie p-6">
-          <h3 className="flex items-center gap-2 text-lg font-extrabold">
-            <Users className="size-5 text-primario" aria-hidden /> Equipo
-          </h3>
-          <p className="mt-2 font-semibold">Grupo 02 · Aplicaciones en la Nube</p>
-          <p className="mt-1 text-texto-suave">
-            Escuela de Ingeniería de Sistemas e Informática, Universidad Nacional del Santa.
-          </p>
+          {p.mision && (
+            <p className="mt-4 text-texto-suave">
+              <strong className="text-texto">{t('Misión')}.</strong> {p.mision}
+            </p>
+          )}
+          <dl className="mt-4 grid gap-4 sm:grid-cols-3">
+            {datos.map(([Icono, etiqueta, valor]) => (
+              <div key={etiqueta} className="flex gap-2">
+                <Icono className="mt-0.5 size-5 shrink-0 text-primario" aria-hidden />
+                <div className="min-w-0">
+                  <dt className="font-bold">{t(etiqueta)}</dt>
+                  <dd className="break-words text-texto-suave">{valor ?? '—'}</dd>
+                </div>
+              </div>
+            ))}
+          </dl>
         </div>
       </div>
-      <div className="mt-10 text-center">
-        <Button asChild tamano="grande" className="rounded-full">
-          <Link to="/ingresar">Ingresar a Ayni</Link>
-        </Button>
+    </section>
+  )
+}
+
+function Pie({ cloud }: { cloud: boolean }) {
+  const { nombre } = usePortal()
+  return (
+    <footer id={cloud ? 'contacto' : undefined} className="bg-[#234f3f] px-4 py-8 text-white sm:px-6">
+      <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-5">
+        <div>
+          <p className="text-xl font-extrabold">Ayni</p>
+          <p>
+            Gestión académica y acompañamiento escolar{cloud || !nombre ? ' · Nuevo Chimbote, Perú' : ` · ${nombre}`}
+          </p>
+          <p className="mt-1 text-sm text-white/80">
+            Proyecto académico del Grupo 02 · Aplicaciones en la Nube · Universidad Nacional del Santa
+          </p>
+        </div>
+        {cloud && (
+          <div className="flex items-center gap-5">
+            <a href="#beneficios" className="hover:underline">
+              Beneficios
+            </a>
+            <a href="#planes" className="hover:underline">
+              Planes
+            </a>
+            <Button asChild className={cn(REDONDO, 'bg-white text-[#234f3f] hover:bg-white/90')}>
+              <Link to="/contacto?tipo=demo">Agendar una demo</Link>
+            </Button>
+          </div>
+        )}
       </div>
-    </Seccion>
+    </footer>
   )
 }

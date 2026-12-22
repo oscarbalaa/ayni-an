@@ -48,7 +48,7 @@ class MisEstudiantes
             ->selectRaw('matricula_id, AVG(promedio) as promedio')->pluck('promedio', 'matricula_id') : collect();
         $asistencia = $bimestre ? DB::table('asistencia as a')->join('sesion_clase as s', 's.id', '=', 'a.sesion_clase_id')
             ->whereIn('s.curso_aula_id', $cursosDelAula)->where('s.subperiodo_id', $bimestre->id)->where('s.estado', 'DEFINITIVO')->whereIn('a.matricula_id', $ids)
-            ->groupBy('a.matricula_id')->selectRaw("a.matricula_id, COUNT(*) as clases, SUM(a.estado = 'F') as faltas")->get()->keyBy('matricula_id') : collect();
+            ->groupBy('a.matricula_id')->selectRaw("a.matricula_id, COUNT(*) as clases, COUNT(*) FILTER (WHERE a.estado = 'F') as faltas")->get()->keyBy('matricula_id') : collect();
         [$riesgo, $motivos] = $bimestre ? $this->riesgo($ids, $bimestre->id) : [collect(), collect()];
 
         return [

@@ -13,7 +13,7 @@ Para iniciar, ejecuta `1. INICIO/AYNI.bat` (Windows) o `1. INICIO/AYNI.sh` (Linu
 
 La primera vez elige la opción **1** del menú. Las credenciales están en `1. INICIO/CREDENCIALES.txt`.
 
-**Versión web:** https://ayni.ruta-practica.com/
+**Versión de la Unidad I publicada:** https://ayni.ruta-practica.com/
 
 ## Documentos
 
@@ -23,3 +23,5 @@ La primera vez elige la opción **1** del menú. Las credenciales están en `1. 
 | Lista de verificación final | `1. INICIO/MANUAL/Lista de verificación.pdf` |
 | Guion de la demostración (10 minutos) | `docs/demo/guion.md` |
 | Requisitos, validaciones, seguridad y trazabilidad | `docs/` |
+| Informes, plan de migración y artículo (Word y PDF) | `docs/informe/salida/` y `../../ENTREGAS/` |
+| Contratos de la API (OpenAPI) | `docs/api/` |

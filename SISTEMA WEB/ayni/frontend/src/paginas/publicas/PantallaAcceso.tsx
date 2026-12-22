@@ -5,6 +5,7 @@ import logoAdmin from '@/assets/logo-admin.svg'
 import logoAyni from '@/assets/logo-ayni.svg'
 import logoDocente from '@/assets/logo-docente.svg'
 import { Ilustracion } from '@/components/Ilustracion'
+import { useT } from '@/lib/idioma'
 import { IMG, type Imagen } from '@/lib/imagenes'
 import type { Rol } from '@/layout/roles'
 
@@ -52,6 +53,7 @@ export function PantallaAcceso({
   volver = { a: '/', texto: 'Volver al inicio' },
 }: Props) {
   const c = PANEL[rol]
+  const t = useT()
   return (
     <div data-tema={rol} className="grid min-h-screen bg-fondo text-texto lg:grid-cols-2">
       <aside className={`relative flex flex-col overflow-hidden px-6 pt-6 pb-24 lg:px-12 lg:pt-12 ${c.fondo}`}>
@@ -90,7 +92,7 @@ export function PantallaAcceso({
               to={volver.a}
               className="mx-auto mt-6 flex w-fit items-center gap-2 font-bold text-acento-texto hover:underline"
             >
-              <ArrowLeft className="size-5" aria-hidden /> {volver.texto}
+              <ArrowLeft className="size-5" aria-hidden /> {t(volver.texto)}
             </Link>
           )}
         </div>

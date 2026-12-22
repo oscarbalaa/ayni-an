@@ -1,0 +1,52 @@
+$ curl http://localhost:8088/api/v1/health
+{"estado":"ok","aplicacion":"AYNI","version":"1.0.0","modo":"cloud","hora_servidor":"2026-12-22T09:30:36-05:00","zona_horaria":"America/Lima","base_de_datos":{"conectada":true}}
+$ kubectl apply -k despliegue/k8s
+deployment.apps/academico configured
+deployment.apps/archivos configured
+deployment.apps/ia configured
+deployment.apps/suscripciones configured
+statefulset.apps/bd configured
+deployment "ia" successfully rolled out
+deployment "archivos" successfully rolled out
+deployment "suscripciones" successfully rolled out
+$ kubectl scale deployment/archivos --replicas 2
+deployment.apps/archivos scaled
+deployment "archivos" successfully rolled out
+$ kubectl delete pod/ia-7f6c88d9b-g9s4x
+pod "ia-7f6c88d9b-g9s4x" deleted from ayni namespace
+deployment "ia" successfully rolled out
+$ kubectl set env deployment/ia PRUEBA=1   # versión nueva
+deployment.apps/ia env updated
+deployment "ia" successfully rolled out
+$ kubectl rollout undo deployment/ia
+deployment.apps/ia rolled back
+deployment "ia" successfully rolled out
+$ kubectl get pods,deployments,services,hpa
+NAME                                 READY   STATUS        RESTARTS   AGE
+pod/academico-8556d68b78-bb5xc       1/1     Running       0          8m37s
+pod/academico-8556d68b78-qbr6t       1/1     Running       0          8m37s
+pod/archivos-748668cfdc-9h9lk        1/1     Running       0          45s
+pod/archivos-748668cfdc-mx796        1/1     Running       0          71s
+pod/bd-0                             1/1     Running       0          8m36s
+pod/ia-7f6c88d9b-2v5nm               1/1     Running       0          7s
+pod/ia-7f6c88d9b-vxvgw               1/1     Running       0          14s
+pod/ia-7ff898dcf7-vgnnj              1/1     Terminating   0          23s
+pod/suscripciones-5487968c7f-5zcmk   1/1     Running       0          86s
+
+NAME                            READY   UP-TO-DATE   AVAILABLE   AGE
+deployment.apps/academico       2/2     2            2           8m37s
+deployment.apps/archivos        2/2     2            2           8m37s
+deployment.apps/ia              2/2     2            2           8m37s
+deployment.apps/suscripciones   1/1     1            1           8m37s
+
+NAME                    TYPE           CLUSTER-IP      EXTERNAL-IP   PORT(S)        AGE
+service/academico       LoadBalancer   10.43.222.10    172.17.0.2    80:31190/TCP   8m38s
+service/archivos        ClusterIP      10.43.181.110   <none>        8080/TCP       8m38s
+service/bd              ClusterIP      None            <none>        5432/TCP       8m38s
+service/ia              ClusterIP      10.43.125.199   <none>        8080/TCP       8m38s
+service/suscripciones   ClusterIP      10.43.138.44    <none>        8080/TCP       8m38s
+
+NAME                                     REFERENCE       TARGETS              MINPODS   MAXPODS   REPLICAS   AGE
+horizontalpodautoscaler.autoscaling/ia   Deployment/ia   cpu: <unknown>/70%   2         4         2          8m37s
+$ curl http://localhost:8088/api/v1/health
+{"estado":"ok","aplicacion":"AYNI","version":"1.0.0","modo":"cloud","hora_servidor":"2026-12-22T09:32:12-05:00","zona_horaria":"America/Lima","base_de_datos":{"conectada":true}}

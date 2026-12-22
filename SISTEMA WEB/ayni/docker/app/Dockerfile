@@ -12,9 +12,9 @@ RUN AYNI_BASE=$AYNI_BASE npm run build
 # 2) Apache + PHP 8.1, igual que el hosting del curso
 FROM php:8.1-apache-bookworm AS base
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends libzip-dev libpng-dev libjpeg62-turbo-dev libfreetype6-dev libicu-dev unzip \
+    && apt-get install -y --no-install-recommends libzip-dev libpng-dev libjpeg62-turbo-dev libfreetype6-dev libicu-dev libpq-dev unzip \
     && docker-php-ext-configure gd --with-freetype --with-jpeg \
-    && docker-php-ext-install -j"$(nproc)" pdo_mysql zip gd intl bcmath opcache exif \
+    && docker-php-ext-install -j"$(nproc)" pdo_pgsql zip gd intl bcmath opcache exif \
     && a2enmod rewrite headers \
     && rm -rf /var/lib/apt/lists/*
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
@@ -37,7 +37,7 @@ RUN cd backend \
     && php artisan package:discover \
     && mkdir -p storage/framework/cache storage/framework/sessions storage/framework/views storage/logs storage/app/public \
     && chown -R www-data:www-data storage bootstrap/cache
-HEALTHCHECK --interval=10s --timeout=5s --start-period=20s --retries=12 \
+HEALTHCHECK --interval=15s --timeout=20s --start-period=60s --retries=12 \
     CMD curl -fsS http://localhost/api/v1/health > /dev/null || exit 1
 
 # 4) Pruebas del backend (incluye dependencias de desarrollo)
@@ -53,9 +53,3 @@ CMD ["php", "artisan", "test"]
 # 5) Modo desarrollo: el código se monta desde la carpeta del proyecto
 FROM base AS desarrollo
 CMD ["sh", "-c", "cd backend && composer install --no-interaction && chown -R www-data:www-data storage bootstrap/cache && apache2-foreground"]
-
-# 6) Simulación del hosting (solo la CI): misma PHP 8.1, la carpeta grupo02 del FTP en /var/www/html
-FROM base AS hosting
-COPY docker/hosting/apache.conf /etc/apache2/sites-available/000-default.conf
-HEALTHCHECK --interval=5s --timeout=5s --start-period=10s --retries=24 \
-    CMD curl -fsS http://localhost/grupo02/api/v1/health > /dev/null || exit 1

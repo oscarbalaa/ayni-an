@@ -11,6 +11,7 @@ use App\Http\Controllers\Api\V1\Admin\InstitucionController;
 use App\Http\Controllers\Api\V1\Admin\MatriculaController;
 use App\Http\Controllers\Api\V1\Admin\OpcionesController;
 use App\Http\Controllers\Api\V1\Admin\PeriodoController;
+use App\Http\Controllers\Api\V1\Admin\PlanController;
 use App\Http\Controllers\Api\V1\Admin\UsuarioController;
 use App\Http\Controllers\Api\V1\AlertaController;
 use App\Http\Controllers\Api\V1\ArchivoController;
@@ -22,15 +23,41 @@ use App\Http\Controllers\Api\V1\Estudiante\AsistenciaController as MiAsistenciaC
 use App\Http\Controllers\Api\V1\Estudiante\EvaluacionController as MisEvaluacionesController;
 use App\Http\Controllers\Api\V1\IncidenciaController;
 use App\Http\Controllers\Api\V1\InicioController;
+use App\Http\Controllers\Api\V1\LlamadaController;
 use App\Http\Controllers\Api\V1\NotificacionController;
+use App\Http\Controllers\Api\V1\Nube\EspacioController;
+use App\Http\Controllers\Api\V1\Nube\SuscripcionController;
 use App\Http\Controllers\Api\V1\PanelRiesgoController;
 use App\Http\Controllers\Api\V1\PerfilController;
+use App\Http\Controllers\Api\V1\PortalController;
 use App\Http\Controllers\Api\V1\ReporteController;
 use App\Http\Controllers\Api\V1\SaludController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function () {
     Route::get('health', SaludController::class)->name('salud');
+    // Portal del colegio antes de ingresar
+    Route::get('institucion', [PortalController::class, 'show'])->name('portal');
+    Route::get('institucion/logo', [PortalController::class, 'logo'])->name('portal.logo');
+
+    // Versión Cloud: planes, exploración gratis y compras (el pago es simulado)
+    Route::middleware(['nube', 'throttle:nube'])->prefix('nube')->name('nube.')->group(function () {
+        Route::get('planes', [SuscripcionController::class, 'planes'])->name('planes');
+        Route::post('solicitudes', [SuscripcionController::class, 'solicitar'])->name('solicitudes');
+        Route::post('registros', [SuscripcionController::class, 'registrar'])->name('registros');
+        Route::post('invitaciones/ver', [SuscripcionController::class, 'invitacion'])->name('invitaciones.ver');
+        Route::post('invitaciones/reenviar', [SuscripcionController::class, 'otraInvitacion'])->name('invitaciones.reenviar');
+        Route::post('invitaciones/activar', [SuscripcionController::class, 'activar'])->name('invitaciones.activar');
+        Route::post('compras', [SuscripcionController::class, 'comprar'])->name('compras');
+        Route::get('compras/{clave}', [SuscripcionController::class, 'compra'])->whereUuid('clave')->name('compras.show');
+        Route::post('compras/{clave}/pago-simulado', [SuscripcionController::class, 'pagar'])->whereUuid('clave')->name('compras.pago');
+        Route::post('compras/{clave}/invitacion', [SuscripcionController::class, 'reenviarInvitacion'])->whereUuid('clave')->name('compras.invitacion');
+    });
+    Route::middleware('interno')->prefix('interno')->name('interno.')->group(function () {
+        Route::post('colegios', [EspacioController::class, 'store'])->name('colegios.store');
+        Route::delete('colegios/{codigo}', [EspacioController::class, 'destroy'])->name('colegios.destroy');
+    });
+
     Route::get('calendario/actual', [CalendarioController::class, 'actual'])->name('calendario.actual');
 
     // Acceso (M4)
@@ -99,6 +126,8 @@ Route::prefix('v1')->group(function () {
                     Route::get('incidencias', [IncidenciaController::class, 'index'])->name('incidencias.index');
                     Route::get('incidencias/estudiantes', [IncidenciaController::class, 'estudiantes'])->name('incidencias.estudiantes');
                     Route::post('incidencias', [IncidenciaController::class, 'store'])->name('incidencias.store');
+                    Route::get('llamadas', [LlamadaController::class, 'index'])->name('llamadas.index');
+                    Route::post('llamadas', [LlamadaController::class, 'store'])->name('llamadas.store');
                 });
             }
 
@@ -219,6 +248,16 @@ Route::prefix('v1')->group(function () {
 
                 Route::get('institucion', [InstitucionController::class, 'show'])->name('institucion.show');
                 Route::put('institucion', [InstitucionController::class, 'update'])->name('institucion.update');
+                Route::put('institucion/identidad', [InstitucionController::class, 'identidad'])->name('institucion.identidad');
+                Route::post('institucion/logo', [InstitucionController::class, 'logo'])->name('institucion.logo');
+                Route::delete('institucion/logo', [InstitucionController::class, 'quitarLogo'])->name('institucion.logo.destroy');
+
+                // Planes y suscripción (solo Cloud)
+                Route::middleware('nube')->group(function () {
+                    Route::get('plan', [PlanController::class, 'show'])->name('plan.show');
+                    Route::post('plan/compra', [PlanController::class, 'comprar'])->name('plan.comprar');
+                    Route::get('plan/exportar', [PlanController::class, 'exportar'])->name('plan.exportar');
+                });
             });
         });
     });

@@ -13,7 +13,7 @@ if ($Detener) {
 
 # El modo normal usa el mismo puerto web
 & docker compose stop app | Out-Host
-& docker compose @archivos up -d --build mysql app phpmyadmin mailpit frontend | Out-Host
+& docker compose @archivos up -d --build bd ia archivos app adminer mailpit frontend | Out-Host
 Write-Host ''
 Write-Host 'Modo desarrollo en marcha:' -ForegroundColor Green
 Write-Host '  Web (recarga en caliente) ... http://localhost:5173'

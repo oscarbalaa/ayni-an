@@ -43,7 +43,7 @@ La carpeta del sistema en el servidor (por FTP o SFTP) es **el mismo proyecto** 
 | Virtualización | Activada en la BIOS (Intel VT-x / AMD-V) | — |
 | Internet | Solo en la primera instalación (~2 GB) | — |
 
-No hace falta instalar PHP, MySQL, Node ni ningún otro programa: el sistema corre dentro de **Docker** y el panel lo instala si falta.
+No hace falta instalar PHP, PostgreSQL, Python, Node ni ningún otro programa: el sistema corre dentro de **Docker** y el panel lo instala si falta.
 
 ## 3. Instalación en Windows
 
@@ -87,7 +87,7 @@ bash "1. INICIO/AYNI.sh" encender
 | 6 | Abrir AYNI en el navegador | Abre http://localhost:5173 |
 | 7 | Ver credenciales | Abre `CREDENCIALES.txt` en el Bloc de notas |
 | 8 | Abrir los manuales | Abre el manual de usuario y el de instalación en PDF (carpeta `1. INICIO/MANUAL`) |
-| 9 | Abrir phpMyAdmin | Abre la base de datos en http://localhost:8080 (usuario y clave en la opción 7) |
+| 9 | Abrir Adminer | Abre la base de datos en http://localhost:8080 (usuario y clave en la opción 7) |
 | 10 | Ejecutar todas las pruebas | Corre las pruebas automáticas (backend, frontend, navegador en PC y celular, y panel) y abre un reporte HTML |
 | 11 | Ver estado de los servicios | Lista los servicios y si están en marcha |
 | 12 | Ver registros en vivo | Abre otra ventana con los registros de los servicios |
@@ -101,9 +101,9 @@ bash "1. INICIO/AYNI.sh" encender
 | Servicio | Dirección | Acceso desde |
 |---|---|---|
 | AYNI (web + API) | http://localhost:5173 | Esta PC y la red local (celular en la misma Wi-Fi) |
-| phpMyAdmin | http://localhost:8080 | Solo esta PC |
+| Adminer | http://localhost:8080 | Solo esta PC |
 | Bandeja de correos | http://localhost:8025 | Solo esta PC |
-| MySQL | 127.0.0.1:3307 | Solo esta PC |
+| PostgreSQL | 127.0.0.1:5433 | Solo esta PC |
 
 Si un puerto está ocupado por otro programa, el panel propone uno libre y actualiza `CREDENCIALES.txt`.
 
@@ -126,21 +126,21 @@ La opción `14` vuelve a cargar estos datos desde cero, con las fechas de ese d�
 
 ## 8. Alternativa sin Docker (solo documentada)
 
-El panel y las pruebas usan Docker: es la forma recomendada y la única que el equipo prueba en cada cambio. Si una PC no puede usar Docker (por ejemplo, sin virtualización), AYNI también funciona con los programas instalados a mano, igual que en el hosting.
+El panel y las pruebas usan Docker: es la forma recomendada y la única que el equipo prueba en cada cambio. Si una PC no puede usar Docker (por ejemplo, sin virtualización), AYNI también funciona con los programas instalados a mano, igual que en un servidor. Sin los microservicios, el riesgo se calcula por reglas y los archivos se guardan en la carpeta local.
 
 **Programas:**
 
 | Programa | Versión |
 |---|---|
-| PHP | 8.1 con las extensiones `pdo_mysql`, `mbstring`, `zip`, `xmlreader`, `gd`, `intl`, `bcmath`, `exif`, `fileinfo` y `openssl` |
+| PHP | 8.1 con las extensiones `pdo_pgsql`, `mbstring`, `zip`, `xmlreader`, `gd`, `intl`, `bcmath`, `exif`, `fileinfo` y `openssl` |
 | Composer | 2 |
-| MySQL o MariaDB | MySQL 8 o MariaDB 10.6 o superior |
+| PostgreSQL | 18 |
 | Node.js | 22 (solo para compilar la parte visual) |
 | Servidor web | Apache 2.4 con `mod_rewrite` y `mod_headers` (por ejemplo, XAMPP con PHP 8.1) |
 
 **Pasos** (desde la carpeta del proyecto):
 
-1. Crea una base de datos vacía con `utf8mb4` y un usuario con permisos sobre ella.
+1. Crea una base de datos vacía en UTF-8 y un usuario con permisos sobre ella.
 2. Instala las dependencias de Laravel:
    ```bash
    cd backend
@@ -163,126 +163,62 @@ El panel y las pruebas usan Docker: es la forma recomendada y la única que el e
 6. Apunta Apache a la **carpeta del proyecto** (la que tiene el `.htaccess` de la raíz), con `AllowOverride All`. El `.htaccess` envía todo a `backend/public` y bloquea lo privado, igual que en el hosting.
 7. Da permiso de escritura al servidor web sobre `backend/storage` y `backend/bootstrap/cache`.
 
-Sin Docker no están el panel, phpMyAdmin ni la bandeja de correos de prueba: los respaldos se hacen con `mysqldump` o con el phpMyAdmin que traiga tu servidor.
+Sin Docker no están el panel, Adminer ni la bandeja de correos de prueba: los respaldos se hacen con `pg_dump`.
 
-## 9. Publicar en el hosting (solo el equipo)
+## 9. Publicar la versión web en un VPS (solo el equipo)
 
-`scripts\equipo\publicar-hosting.ps1` prepara y sube AYNI a la carpeta `grupo02` del FTP del curso. **Nunca sube nada sin tu OK.**
+Pensado para un VPS nuevo con **Ubuntu 24.04** (Hostinger KVM 1: 1 vCPU, 4 GB de RAM, 50 GB de disco). Todo corre con Docker Compose y las mismas imágenes de la instalación local.
 
-**La primera vez:**
-1. Copia `1. INICIO\CREDENCIALES_PRIVADAS.ejemplo.txt` como `CREDENCIALES_PRIVADAS.txt` y complétalo: FTP, base de datos que entregó el profesor y la cuenta Gmail del proyecto (con su contraseña de aplicación). Ese archivo **no se sube** ni a GitHub ni al FTP.
-2. Ten AYNI instalado y encendido (opción `1` del panel): el script usa Docker para compilar.
-3. Genera la base de datos para el hosting:
-   ```powershell
-   powershell -ExecutionPolicy Bypass -File scripts\equipo\publicar-hosting.ps1 -BaseDeDatos
-   ```
-   Crea `dist-hosting\ayni_hosting.sql` con los datos de demostración **de hoy**, compatible con MySQL 8 y MariaDB 10.6+. Impórtalo en el phpMyAdmin del hosting (o envíaselo al profesor). Solo se hace la primera vez o cuando quieras volver a los datos de demostración.
-
-**Cada publicación:**
-```powershell
-powershell -ExecutionPolicy Bypass -File scripts\equipo\publicar-hosting.ps1
-```
-
-| Paso | Qué hace |
-|---|---|
-| 1. Preparar | Arma `dist-hosting\grupo02`: los archivos del proyecto que están en git (nunca `.env` locales, `CREDENCIALES_PRIVADAS.txt`, `node_modules` ni respaldos), React compilado para `/grupo02/`, `vendor/` de Laravel sin dependencias de desarrollo (no hay SSH para Composer) y el `backend/.env` del servidor con `APP_ENV=production` y `APP_DEBUG=false` |
-| 2. Comparar | Calcula la huella de cada archivo y la compara con la última subida: muestra cuántos archivos son nuevos, cuántos cambiaron y cuáles se borrarán del FTP |
-| 3. Subir | Solo si escribes **SI**: sube por **FTPS** (FTP con cifrado TLS) únicamente lo que cambió, deja `.htaccess` y `.env` para el final y borra del FTP solo lo que el script subió antes y ya no existe. Reintenta cada archivo hasta 4 veces y va guardando lo que ya subió: si se corta, al volver a ejecutarlo sigue desde ahí |
-| 4. Prueba de humo | Contra la URL pública, en PC y celular: la web, la API, que lo privado responda 403, que un error no muestre detalles técnicos, y el ingreso de cada rol con un recorrido de **solo lectura** por su menú (no crea ni cambia datos) |
-
-Opciones: `-SoloPreparar` (arma la copia sin subir), `-SinHumo` (no ejecuta la prueba de humo).
-
-**Si el certificado del FTP no coincide con su nombre** (frecuente en hostings compartidos), el script se detiene en vez de enviar la contraseña a un servidor no verificado. Conéctate una vez con FileZilla, revisa el certificado y copia su huella **SHA-1** en `FTP_HUELLA_CERTIFICADO`: el script acepta solo ese certificado.
-
-**El captcha en la prueba de humo:** el script deja en el servidor, solo durante la prueba, un secreto aleatorio que vence en 30 minutos, y lo quita al terminar (aunque la prueba falle). Ver `docs/seguridad.md`.
-
-## 10. Publicar en el hosting: VPS con CloudPanel (solo el equipo)
-
-Para un servidor propio (por ejemplo, un VPS de Hostinger con **Ubuntu 24.04 with CloudPanel**), con AYNI en la raíz de un dominio como `https://ayni.ruta-practica.com/`.
-
-**En CloudPanel (una sola vez):**
-1. **Add Site → Create a PHP Site → Laravel**, PHP **8.1**, dominio `ayni.ruta-practica.com`. Anota el usuario del sitio y su contraseña.
-2. En el DNS del dominio, un registro `A` con el nombre `ayni` y la IP del VPS (en Cloudflare, **DNS only** hasta tener el certificado).
-3. Sitio → **SSL/TLS → Actions → New Let's Encrypt Certificate**.
-4. Sitio → **Settings → Root Directory**: `ayni.ruta-practica.com/backend/public` (CloudPanel cuenta la ruta desde `htdocs`, así que va el nombre del dominio delante).
-5. Sitio → **Varnish Cache**: desactivado. Sitio → **Vhost**: en el **segundo** bloque `server` (el de `listen 8080`), cambia las líneas `try_files $uri $uri/ /index.php?$args;` e `index index.php index.html;` por el contenido de `docker/vps/nginx-cloudpanel.conf` y guarda. El primer bloque no se toca.
-6. Sitio → **Databases → Add Database**: nombre, usuario y contraseña de la base de AYNI.
-
-**En tu PC:**
-1. Copia `1. INICIO\CREDENCIALES_PRIVADAS.ejemplo.txt` como `1. INICIO\CREDENCIALES_VPS.txt` (no se sube a GitHub) y completa `URL=https://ayni.ruta-practica.com/`, `BD_HOST=127.0.0.1`, `BD_NOMBRE`, `BD_USUARIO`, `BD_CLAVE`, `PROXIES_CONFIABLES=127.0.0.1` y, si quieres correos reales, `CORREO_*`. Los datos de FTP quedan vacíos.
-2. Con AYNI encendido, arma el paquete y la base de datos de demostración:
-   ```powershell
-   powershell -ExecutionPolicy Bypass -File scripts\equipo\publicar-hosting.ps1 -Credenciales "1. INICIO\CREDENCIALES_VPS.txt" -BaseDeDatos -Paquete
-   ```
-   Quedan `dist-hosting\ayni.tar.gz` y `dist-hosting\ayni_hosting.sql`.
-
-**Subir e instalar:**
-1. Con **FileZilla** por **SFTP** (servidor `sftp://IP-del-VPS`, puerto 22, el usuario del sitio), sube `ayni.tar.gz` y `ayni_hosting.sql` a `htdocs/ayni.ruta-practica.com/`.
-2. Por SSH con el mismo usuario (`ssh usuario-del-sitio@IP-del-VPS`):
+1. En el DNS del dominio crea un registro `A` con la IP del VPS y espera a que responda (`ping tu-dominio`).
+2. Entra por SSH como `root` y ejecuta:
    ```bash
-   cd ~/htdocs/ayni.ruta-practica.com
-   tar -xzf ayni.tar.gz && rm ayni.tar.gz
-   mysql -h 127.0.0.1 -u USUARIO_BD -p NOMBRE_BD < ayni_hosting.sql && rm ayni_hosting.sql
+   git clone <dirección-del-repositorio> /opt/ayni
+   cd "/opt/ayni/SISTEMA WEB/ayni"
+   bash despliegue/vps/instalar.sh tu-dominio
    ```
-   La base también se puede importar desde phpMyAdmin (CloudPanel → Databases → Manage).
-3. Abre `https://ayni.ruta-practica.com/api/v1/health` (debe responder) y luego `https://ayni.ruta-practica.com/`.
+   El script instala Docker, activa el cortafuegos (solo SSH, 80 y 443), crea 2 GB de memoria de intercambio, genera claves únicas en `.env.vps`, construye las imágenes, enciende los servicios con **HTTPS automático**, carga los datos sintéticos del colegio y programa el respaldo diario.
+3. Los accesos quedan en `ACCESOS_VPS.txt`, solo en el servidor. Ahí está también la entrada del docente a la base de datos: `https://tu-dominio/bd/`.
+4. Para enviar correos reales completa `CORREO_USUARIO` y `CORREO_CLAVE` en `.env.vps` y repite el paso 2 (sin `git clone`).
 
-**Para publicar una versión nueva:** vuelve a armar el paquete **sin** `-BaseDeDatos` (así no se tocan los datos), súbelo y descomprímelo encima. Los archivos que subieron los usuarios se conservan. Si la versión trae cambios en la base de datos, aplícalos por SSH (no borra datos):
+| Tarea | Comando (en la carpeta del proyecto) |
+|---|---|
+| Publicar una versión nueva | `git pull && bash despliegue/vps/instalar.sh` |
+| Respaldar ahora | `bash despliegue/vps/respaldar.sh` |
+| Restaurar | `bash despliegue/vps/respaldar.sh restaurar respaldos/<fecha>` |
+| Ver los registros | `docker compose --env-file .env.vps -f docker-compose.yml -f docker-compose.vps.yml logs -f --tail 100` |
+
+## 10. Publicar la versión Cloud en AWS y Google Cloud (solo el equipo)
+
+Primero AWS, porque Google Cloud necesita la dirección del servicio de archivos. Los dos scripts se pueden repetir: crean lo que falta y actualizan lo demás.
+
+**1. AWS (archivos: Lambda y S3).** Abre **AWS CloudShell**, clona el repositorio, entra a `SISTEMA WEB/ayni` y ejecuta:
 ```bash
-cd ~/htdocs/ayni.ruta-practica.com/backend && php artisan migrate --force
+bash despliegue/aws/desplegar.sh
+```
+Al terminar imprime `ARCHIVOS_URL` y `CLAVE_INTERNA`. Guárdalas para el paso siguiente; no las publiques.
+
+**2. Google Cloud (aplicación, IA, suscripciones y base de datos).** Crea un proyecto con facturación, abre **Cloud Shell**, clona el repositorio, entra a `SISTEMA WEB/ayni` y ejecuta:
+```bash
+cp despliegue/gcp/config.ejemplo .env.gcp
+nano .env.gcp        # proyecto, los dos valores de AWS, correo y contraseña del colegio piloto
+bash despliegue/gcp/desplegar.sh
+```
+La primera vez tarda más porque crea Cloud SQL. Al final verifica el estado e imprime la dirección pública.
+
+**3. Práctica de Kubernetes (GKE).**
+```bash
+bash despliegue/gcp/gke.sh crear     # al terminar muestra pods, deployments y services
+bash despliegue/gcp/gke.sh borrar    # el clúster cobra mientras existe
+```
+Sin cuenta de nube, `bash despliegue/k8s/local.sh crear` hace la misma práctica con k3s dentro de Docker.
+
+**Volver a una versión anterior** en Cloud Run no necesita reconstruir nada:
+```bash
+gcloud run revisions list --service ayni --region us-central1
+gcloud run services update-traffic ayni --region us-central1 --to-revisions <revisión>=100
 ```
 
-**Acceso para el profesor:** **Admin Area → Users → Add User** con el rol **User** y solo el sitio de AYNI: ve sus archivos, su base de datos y phpMyAdmin, y nada de los demás sitios del servidor.
+## 11. Monitoreo
 
-Los datos que se le entregan (web, SFTP, SSH, CloudPanel y base de datos, con sus puertos) están en la plantilla `1. INICIO/ACCESOS_DOCENTE.ejemplo.txt`: cópiala como `ACCESOS_DOCENTE.txt` (no se sube a GitHub) y completa las contraseñas.
-
-## 11. Problemas frecuentes
-
-| Problema | Solución |
-|---|---|
-| "Windows protegió su PC" al abrir `AYNI.bat` | Más información → Ejecutar de todas formas |
-| "Docker Desktop está cerrado" | La opción `3` lo abre. Si no responde, ábrelo desde el menú Inicio y espera a ver *Engine running* |
-| Docker Desktop pide aceptar términos o iniciar sesión | Acepta los términos; iniciar sesión **no** es necesario (*Skip*) |
-| "Virtualización activada: [X]" | Entra a la BIOS/UEFI y activa Intel VT-x o AMD-V (SVM) |
-| "El puerto … lo está usando …" | Acepta el puerto alternativo que propone el panel |
-| La instalación se corta descargando | Revisa la conexión y vuelve a elegir `1`: continúa donde se quedó |
-| La página no carga | Opción `2` para ver qué falla, luego la opción `12` para ver los registros |
-| Actualicé la carpeta de AYNI y sigo viendo la versión anterior (por ejemplo, "Vista previa del diseño" en el inicio) | Opción `3`: al encender, el panel reconstruye AYNI si el código cambió (la primera vez tarda unos minutos). Si aún se ve igual, recarga con **Ctrl + F5** |
-| Después de actualizar AYNI a una versión nueva, faltan datos o hay errores | Opción `1` (actualiza AYNI) y luego la opción `14` (reinicia la BD con datos por defecto) |
-| "Memoria RAM: … irá lento" | Funciona, pero cierra otros programas pesados mientras usas AYNI |
-| Una cuenta de demostración quedó bloqueada (5 intentos fallidos) | Las de administración se liberan solas en 15 minutos. Para las demás, opción `14` (reinicia la BD con los datos de demostración) |
-| No llega el correo de recuperación de contraseña | En la instalación local los correos no salen a internet: ábrelos con la opción `13` (Correos de prueba) |
-| Publicar: "The remote certificate is invalid…" | El certificado del FTP no coincide con su nombre: completa `FTP_HUELLA_CERTIFICADO` (sección 9) |
-| Publicar: "(451) Error local al procesar" o "Archivos sin subir" | El FTP compartido cortó la conexión. Vuelve a ejecutar el mismo comando: solo sube lo que falta |
-| Publicar: "(530) Not logged in" | Revisa `FTP_USUARIO` y `FTP_CLAVE` en `CREDENCIALES_PRIVADAS.txt` |
-| La web muestra "No se pudo cargar…" en todas las pantallas | La base de datos del hosting no está importada o sus datos en `CREDENCIALES_PRIVADAS.txt` no coinciden: revisa `https://…/grupo02/api/v1/health` y vuelve a publicar |
-| Recargar una pantalla en la web da 404 | El servidor no está leyendo el `.htaccess`: confirma que `grupo02/.htaccess` se subió (es un archivo oculto) |
-
-## 12. Preguntas frecuentes
-
-**¿Necesito internet para usar AYNI en local?**
-Solo la primera vez, para descargar Docker y las imágenes (~2 GB). Después funciona sin conexión.
-
-**¿Puedo abrir AYNI desde el celular?**
-Sí. En la web, con la dirección pública. En local, con el celular en la misma red Wi-Fi que la PC, usando la dirección "Desde un celular (Wi-Fi)" de `CREDENCIALES.txt`. Si no abre, permite a Docker Desktop en el firewall de Windows (redes privadas).
-
-**¿Se pierden los datos al apagar la PC o al pausar AYNI?**
-No. Los datos quedan guardados en Docker; solo se borran con la opción `14` (que pide confirmar) o al desinstalar Docker. Para guardarlos fuera de la PC, usa la opción `15` y copia el `.sql` de la carpeta `respaldos`.
-
-**¿Qué diferencia hay entre la versión web y la local?**
-Es el mismo sistema con las mismas reglas. En la web los correos de recuperación llegan a la bandeja real; en local llegan a **Correos de prueba** (opción `13`), y además están phpMyAdmin y las pruebas automáticas.
-
-**¿Cómo vuelvo a los datos de demostración?**
-Opción `14` del panel. Borra lo que hayas creado y vuelve a cargar el colegio de demostración con las fechas de ese día.
-
-**¿Puedo cambiar la carpeta de lugar o ponerla en una ruta con espacios o tildes?**
-Sí. Pausa AYNI (opción `4`), mueve la carpeta y vuelve a encenderlo (opción `3`) desde su nueva ubicación.
-
-**¿Cómo veo la base de datos?**
-Opción `9` (phpMyAdmin). El usuario y la contraseña están en `CREDENCIALES.txt` (opción `7`). Desde HeidiSQL o MySQL Workbench: `127.0.0.1`, puerto `3307`.
-
-**¿Cómo compruebo que todo funciona?**
-Opción `10`: ejecuta todas las pruebas automáticas (backend, frontend, recorridos en PC y celular, accesibilidad y Lighthouse) y abre el reporte.
-
-**¿Cómo desinstalo AYNI?**
-Pausa AYNI (opción `4`) y borra la carpeta. Para liberar también el espacio de Docker, en Docker Desktop borra los contenedores, imágenes y volúmenes que empiezan con `ayni`.
+- **Local o VPS:** `docker compose -f docker-compose.yml -f docker-compose.observabilidad.yml up -d` (en el VPS agrega `--env-file .env.vps` y `-f docker-compose.vps.yml`). El panel de Grafana queda en http://localhost:3000; en un VPS se abre con un túnel: `ssh -L 3000:127.0.0.1:3000 root@tu-dominio`.
+- **Google Cloud:** Cloud Monitoring → Dashboards → **AYNI Cloud**. Las alertas llegan al correo `CORREO_ALERTAS`.

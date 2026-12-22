@@ -4,6 +4,9 @@ namespace App\Servicios;
 
 use App\Exceptions\ErrorRegla;
 use App\Models\Usuario;
+use App\Servicios\Nube\Colegio;
+use App\Servicios\Nube\Plan;
+use App\Servicios\Nube\Servicio;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -17,7 +20,9 @@ class Archivos
     private const OOXML = ['docx', 'pptx', 'xlsx'];
 
     /** Extensiones con las que se guarda en disco; cualquier otra (.php, .html…) se guarda como .bin */
-    private const EXTENSIONES = ['pdf', 'docx', 'pptx', 'xlsx', 'jpg', 'jpeg', 'png'];
+    private const EXTENSIONES = ['pdf', 'docx', 'pptx', 'xlsx', 'jpg', 'jpeg', 'png', 'webp'];
+
+    private const LOGO_MAX = 2 * 1024 * 1024;
 
     /** RN-26: 10 MB o lo que permita el servidor si es menos */
     public static function limiteBytes(): int
@@ -65,15 +70,35 @@ class Archivos
         }
     }
 
+    /** Logo del colegio: PNG, JPG o WebP de hasta 2 MB (sin SVG, que puede traer código) */
+    public function validarLogo(UploadedFile $archivo, string $campo = 'logo'): void
+    {
+        if (! $archivo->isValid() || $archivo->getSize() > self::LOGO_MAX) {
+            throw new ErrorRegla('El logo pesa más de 2 MB.', $campo);
+        }
+        $tipo = @getimagesize($archivo->getRealPath())['mime'] ?? null;
+        if (! in_array($tipo, ['image/png', 'image/jpeg', 'image/webp'], true) || $tipo !== $archivo->getMimeType()) {
+            throw new ErrorRegla('Sube el logo en PNG, JPG o WebP.', $campo);
+        }
+    }
+
     public function guardar(UploadedFile $archivo, string $carpeta, int $usuarioId): int
     {
         $extension = mb_strtolower($archivo->getClientOriginalExtension());
         $extension = in_array($extension, self::EXTENSIONES, true) ? $extension : 'bin';
-        $ruta = Storage::disk('local')->putFileAs($carpeta, $archivo, Str::random(32).'.'.$extension);
+        Plan::exigirEspacio($archivo->getSize());
+        $ruta = $carpeta.'/'.Str::random(32).'.'.$extension;
+        // Con el servicio de archivos los bytes salen del servidor (S3 en Cloud); sin él, a la carpeta local
+        $disco = Servicio::activo('archivos') ? 'servicio' : 'local';
+        if ($disco === 'servicio') {
+            Servicio::http('archivos', 60)->withBody(fopen($archivo->getRealPath(), 'rb'), $archivo->getMimeType() ?? 'application/octet-stream')->put($this->direccion($ruta))->throw();
+        } else {
+            Storage::disk('local')->putFileAs(dirname($ruta), $archivo, basename($ruta));
+        }
         $nombre = mb_substr(preg_replace('/[\x00-\x1F\/\\\\]/u', '', $archivo->getClientOriginalName()) ?: "archivo.{$extension}", 0, 255);
 
         return DB::table('archivo')->insertGetId([
-            'disco' => 'local',
+            'disco' => $disco,
             'ruta' => $ruta,
             'nombre_original' => $nombre,
             'tipo_mime' => $archivo->getMimeType() ?? 'application/octet-stream',
@@ -87,7 +112,11 @@ class Archivos
     {
         $archivo = DB::table('archivo')->find($archivoId);
         if ($archivo) {
-            Storage::disk($archivo->disco)->delete($archivo->ruta);
+            if ($archivo->disco === 'servicio') {
+                Servicio::http('archivos', 20)->delete($this->direccion($archivo->ruta))->throw();
+            } else {
+                Storage::disk($archivo->disco)->delete($archivo->ruta);
+            }
             DB::table('archivo')->where('id', $archivoId)->delete();
         }
     }
@@ -102,12 +131,33 @@ class Archivos
     {
         $archivo = DB::table('archivo')->find($archivoId) ?? abort(404);
         abort_unless($this->puedeVer($archivo->id, $usuario), 403);
+        if ($archivo->disco === 'servicio') {
+            $contenido = $this->contenido($archivo) ?? abort(404);
+
+            return response()->streamDownload(fn () => print ($contenido), $archivo->nombre_original, ['Content-Type' => $archivo->tipo_mime, 'X-Content-Type-Options' => 'nosniff']);
+        }
         abort_unless(Storage::disk($archivo->disco)->exists($archivo->ruta), 404);
 
         return Storage::disk($archivo->disco)->download($archivo->ruta, $archivo->nombre_original, [
             'Content-Type' => $archivo->tipo_mime,
             'X-Content-Type-Options' => 'nosniff',
         ]);
+    }
+
+    /** Los bytes de un archivo, esté donde esté; null si ya no existe */
+    public function contenido(object $archivo): ?string
+    {
+        if ($archivo->disco !== 'servicio') {
+            return Storage::disk($archivo->disco)->get($archivo->ruta);
+        }
+        $r = Servicio::http('archivos', 60)->get($this->direccion($archivo->ruta));
+
+        return $r->status() === 404 ? null : $r->throw()->body();
+    }
+
+    private function direccion(string $ruta): string
+    {
+        return '/v1/archivos/'.Colegio::esquema().'/'.$ruta;
     }
 
     private function puedeVer(int $archivoId, Usuario $usuario): bool

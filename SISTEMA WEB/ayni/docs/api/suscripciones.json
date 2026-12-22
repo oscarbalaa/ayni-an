@@ -1,0 +1,1019 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "AYNI · Servicio de suscripciones",
+    "description": "Planes Cloud y ciclo de vida de cada colegio. El pago es una simulación académica: no procesa tarjetas.",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/salud": {
+      "get": {
+        "tags": [
+          "operación"
+        ],
+        "summary": "Estado del servicio",
+        "operationId": "salud_salud_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/metricas": {
+      "get": {
+        "tags": [
+          "operación"
+        ],
+        "summary": "Métricas en formato Prometheus",
+        "operationId": "metricas_metricas_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/planes": {
+      "get": {
+        "tags": [
+          "planes"
+        ],
+        "summary": "Planes Cloud",
+        "operationId": "planes_v1_planes_get",
+        "parameters": [
+          {
+            "name": "x-ayni-clave",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "X-Ayni-Clave"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/solicitudes": {
+      "post": {
+        "tags": [
+          "contacto"
+        ],
+        "summary": "Pedir un piloto, una demo o soporte",
+        "operationId": "solicitar_v1_solicitudes_post",
+        "parameters": [
+          {
+            "name": "x-ayni-clave",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "X-Ayni-Clave"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Solicitud"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/registros": {
+      "post": {
+        "tags": [
+          "registro"
+        ],
+        "summary": "Pedir una cuenta de exploración",
+        "operationId": "registrar_v1_registros_post",
+        "parameters": [
+          {
+            "name": "x-ayni-clave",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "X-Ayni-Clave"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Registro"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/invitaciones/ver": {
+      "post": {
+        "tags": [
+          "registro"
+        ],
+        "summary": "Datos de una invitación vigente",
+        "operationId": "ver_invitacion_v1_invitaciones_ver_post",
+        "parameters": [
+          {
+            "name": "x-ayni-clave",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "X-Ayni-Clave"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Token"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/invitaciones/reenviar": {
+      "post": {
+        "tags": [
+          "registro"
+        ],
+        "summary": "Cambiar un enlace vencido por uno nuevo",
+        "operationId": "reenviar_invitacion_v1_invitaciones_reenviar_post",
+        "parameters": [
+          {
+            "name": "x-ayni-clave",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "X-Ayni-Clave"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Token"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/invitaciones/activar": {
+      "post": {
+        "tags": [
+          "registro"
+        ],
+        "summary": "Crear el espacio del colegio y su administrador",
+        "operationId": "activar_v1_invitaciones_activar_post",
+        "parameters": [
+          {
+            "name": "x-ayni-clave",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "X-Ayni-Clave"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Activacion"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/compras": {
+      "post": {
+        "tags": [
+          "compras"
+        ],
+        "summary": "Crear un pedido",
+        "operationId": "comprar_v1_compras_post",
+        "parameters": [
+          {
+            "name": "x-ayni-clave",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "X-Ayni-Clave"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Compra"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/compras/{clave}": {
+      "get": {
+        "tags": [
+          "compras"
+        ],
+        "summary": "Estado de un pedido",
+        "operationId": "ver_compra_v1_compras__clave__get",
+        "parameters": [
+          {
+            "name": "clave",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Clave"
+            }
+          },
+          {
+            "name": "x-ayni-clave",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "X-Ayni-Clave"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/compras/{clave}/pago-simulado": {
+      "post": {
+        "tags": [
+          "compras"
+        ],
+        "summary": "Respuesta de la pasarela de prueba",
+        "operationId": "pagar_v1_compras__clave__pago_simulado_post",
+        "parameters": [
+          {
+            "name": "clave",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Clave"
+            }
+          },
+          {
+            "name": "x-ayni-clave",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "X-Ayni-Clave"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Pago"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/compras/{clave}/invitacion": {
+      "post": {
+        "tags": [
+          "compras"
+        ],
+        "summary": "Reenviar la invitación de un pedido pagado",
+        "operationId": "reenviar_v1_compras__clave__invitacion_post",
+        "parameters": [
+          {
+            "name": "clave",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Clave"
+            }
+          },
+          {
+            "name": "x-ayni-clave",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "X-Ayni-Clave"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/colegios/{codigo}": {
+      "get": {
+        "tags": [
+          "colegios"
+        ],
+        "summary": "Plan, estado y fechas de un colegio",
+        "operationId": "ver_colegio_v1_colegios__codigo__get",
+        "parameters": [
+          {
+            "name": "codigo",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Codigo"
+            }
+          },
+          {
+            "name": "x-ayni-clave",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "X-Ayni-Clave"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/tareas/diarias": {
+      "post": {
+        "tags": [
+          "operación"
+        ],
+        "summary": "Avisos de vencimiento y borrado definitivo",
+        "description": "La llama Cloud Scheduler una vez al día. Se puede repetir sin efectos dobles.",
+        "operationId": "tareas_diarias_v1_tareas_diarias_post",
+        "parameters": [
+          {
+            "name": "x-ayni-clave",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "X-Ayni-Clave"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/colegios": {
+      "post": {
+        "tags": [
+          "colegios"
+        ],
+        "summary": "Dar de alta un colegio ya cargado (piloto)",
+        "description": "Lo usa la instalación para el colegio piloto, cuyo esquema se carga aparte.",
+        "operationId": "alta_v1_colegios_post",
+        "parameters": [
+          {
+            "name": "x-ayni-clave",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "X-Ayni-Clave"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Alta"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Activacion": {
+        "properties": {
+          "token": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 20,
+            "title": "Token"
+          },
+          "contrasena": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 12,
+            "title": "Contrasena"
+          }
+        },
+        "type": "object",
+        "required": [
+          "token",
+          "contrasena"
+        ],
+        "title": "Activacion"
+      },
+      "Alta": {
+        "properties": {
+          "codigo": {
+            "type": "string",
+            "maxLength": 40,
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+            "title": "Codigo"
+          },
+          "nombre": {
+            "type": "string",
+            "maxLength": 150,
+            "minLength": 3,
+            "title": "Nombre"
+          },
+          "correo": {
+            "type": "string",
+            "maxLength": 60,
+            "pattern": "^[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\\.[A-Za-z0-9-]+)*\\.[A-Za-z]{2,}$",
+            "title": "Correo"
+          },
+          "plan": {
+            "type": "string",
+            "enum": [
+              "esencial",
+              "academico",
+              "institucional"
+            ],
+            "title": "Plan"
+          }
+        },
+        "type": "object",
+        "required": [
+          "codigo",
+          "nombre",
+          "correo",
+          "plan"
+        ],
+        "title": "Alta"
+      },
+      "Compra": {
+        "properties": {
+          "plan": {
+            "type": "string",
+            "enum": [
+              "esencial",
+              "academico",
+              "institucional"
+            ],
+            "title": "Plan"
+          },
+          "institucion": {
+            "type": "string",
+            "maxLength": 150,
+            "minLength": 3,
+            "title": "Institucion"
+          },
+          "administrador": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 3,
+            "title": "Administrador"
+          },
+          "correo": {
+            "type": "string",
+            "maxLength": 60,
+            "pattern": "^[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\\.[A-Za-z0-9-]+)*\\.[A-Za-z]{2,}$",
+            "title": "Correo"
+          },
+          "comprobante": {
+            "type": "string",
+            "enum": [
+              "BOLETA",
+              "FACTURA"
+            ],
+            "title": "Comprobante"
+          },
+          "ruc": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(10|15|17|20)\\d{9}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ruc"
+          },
+          "acepto": {
+            "type": "boolean",
+            "const": true,
+            "title": "Acepto"
+          },
+          "colegio": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Colegio",
+            "description": "Código del colegio si renueva o mejora; lo pone el servicio académico, nunca el navegador"
+          }
+        },
+        "type": "object",
+        "required": [
+          "plan",
+          "institucion",
+          "administrador",
+          "correo",
+          "comprobante",
+          "acepto"
+        ],
+        "title": "Compra"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "Pago": {
+        "properties": {
+          "resultado": {
+            "type": "string",
+            "enum": [
+              "aprobado",
+              "pendiente",
+              "rechazado"
+            ],
+            "title": "Resultado"
+          }
+        },
+        "type": "object",
+        "required": [
+          "resultado"
+        ],
+        "title": "Pago"
+      },
+      "Registro": {
+        "properties": {
+          "institucion": {
+            "type": "string",
+            "maxLength": 150,
+            "minLength": 3,
+            "title": "Institucion"
+          },
+          "administrador": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 3,
+            "title": "Administrador"
+          },
+          "correo": {
+            "type": "string",
+            "maxLength": 60,
+            "pattern": "^[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\\.[A-Za-z0-9-]+)*\\.[A-Za-z]{2,}$",
+            "title": "Correo"
+          },
+          "acepto": {
+            "type": "boolean",
+            "const": true,
+            "title": "Acepto"
+          }
+        },
+        "type": "object",
+        "required": [
+          "institucion",
+          "administrador",
+          "correo",
+          "acepto"
+        ],
+        "title": "Registro"
+      },
+      "Solicitud": {
+        "properties": {
+          "tipo": {
+            "type": "string",
+            "enum": [
+              "PILOTO",
+              "DEMO",
+              "SOPORTE"
+            ],
+            "title": "Tipo"
+          },
+          "institucion": {
+            "type": "string",
+            "maxLength": 150,
+            "minLength": 3,
+            "title": "Institucion"
+          },
+          "nombre": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 3,
+            "title": "Nombre"
+          },
+          "correo": {
+            "type": "string",
+            "maxLength": 60,
+            "pattern": "^[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\\.[A-Za-z0-9-]+)*\\.[A-Za-z]{2,}$",
+            "title": "Correo"
+          },
+          "mensaje": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mensaje"
+          }
+        },
+        "type": "object",
+        "required": [
+          "tipo",
+          "institucion",
+          "nombre",
+          "correo"
+        ],
+        "title": "Solicitud"
+      },
+      "Token": {
+        "properties": {
+          "token": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 20,
+            "title": "Token"
+          }
+        },
+        "type": "object",
+        "required": [
+          "token"
+        ],
+        "title": "Token"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      }
+    }
+  }
+}

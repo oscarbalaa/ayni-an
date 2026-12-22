@@ -2,12 +2,16 @@
 
 use App\Database\Migracion;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 return new class extends Migracion
 {
     public function up(): void
     {
+        // Vive en el mismo esquema que las tablas: cada colegio tiene el suyo
+        DB::statement("CREATE COLLATION IF NOT EXISTS es_ci (provider = icu, locale = 'es-u-ks-level1', deterministic = false)");
+
         Schema::create('rol', function (Blueprint $t) {
             $t->comment('Roles de acceso. El coordinador es un docente con ámbito de coordinación.');
             $t->id();
@@ -20,8 +24,8 @@ return new class extends Migracion
             $t->comment('Cuentas de acceso al sistema');
             $t->id();
             $t->foreignId('rol_id')->constrained('rol');
-            $t->string('username', 60)->unique()->comment('Admin: nombre de usuario; docente: DNI; estudiante: código');
-            $t->string('email', 120)->nullable()->unique()->comment('Correo para recuperar la contraseña');
+            $t->string('username', 60)->collation(self::SIN_TILDES)->unique()->comment('Admin: nombre de usuario; docente: DNI; estudiante: código');
+            $t->string('email', 120)->collation(self::SIN_TILDES)->nullable()->unique()->comment('Correo para recuperar la contraseña');
             $t->string('password_hash')->comment('Contraseña cifrada con bcrypt');
             $t->string('estado', 15)->default('ACTIVO')->comment('ACTIVO, INACTIVO o BLOQUEADO');
             $t->unsignedTinyInteger('intentos_fallidos')->default(0)->comment('Intentos de ingreso fallidos seguidos');

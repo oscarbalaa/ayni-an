@@ -96,7 +96,7 @@ El docente también descarga la **asistencia** de las aulas donde enseña, desde
 ## Prueba tú mismo
 
 1. Ingresa como **administrador** y anota los indicadores del inicio.
-2. En phpMyAdmin (opción del panel), compara con estas consultas sobre la base `ayni`:
+2. En Adminer (opción del panel), compara con estas consultas sobre la base `ayni`:
    ```sql
    -- Estudiantes matriculados del periodo en curso
    SELECT COUNT(*) FROM matricula

@@ -43,7 +43,7 @@ class CatalogosSeeder extends Seeder
 
         DB::table('tipo_evaluacion')->insert(array_map(
             fn ($t) => ['nombre' => $t],
-            ['Práctica', 'Proyecto', 'Examen', 'Semanal', 'Parcial'],
+            ['Práctica', 'Proyecto', 'Examen', 'Semanal', 'Parcial', 'Simulacro'],
         ));
 
         DB::table('tipo_incidencia')->insert([

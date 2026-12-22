@@ -3,6 +3,7 @@
 namespace App\Servicios\Personas;
 
 use App\Exceptions\ErrorRegla;
+use App\Servicios\Nube\Plan;
 use App\Support\Auditoria;
 use App\Support\PerfilUsuario;
 use App\Support\ReglasPersona;
@@ -126,10 +127,12 @@ class Matriculas
                 $actual = PerfilUsuario::aulas([$estudianteId])[$estudianteId] ?? 'otra aula';
                 throw new ErrorRegla("El estudiante ya está matriculado en {$actual} en {$aula->periodo} (RN-04).", 'estudiante_id');
             }
-            $ocupados = DB::table('matricula')->where('aula_id', $aula->id)->where('estado', 'ACTIVA')->lockForUpdate()->count();
+            $ocupados = DB::table('matricula')->where('aula_id', $aula->id)->where('estado', 'ACTIVA')->lockForUpdate()->pluck('id')->count();
             if ($ocupados >= $aula->capacidad) {
                 throw new ErrorRegla("El aula {$nombreAula} está llena ({$ocupados}/{$aula->capacidad}).", 'aula_id');
             }
+
+            Plan::exigirEstudiante();
 
             $fila = ['aula_id' => $aula->id, 'fecha' => $fecha, 'estado' => 'ACTIVA', 'motivo' => null, 'registrado_por' => $adminId, 'updated_at' => now()];
             if ($previa) {

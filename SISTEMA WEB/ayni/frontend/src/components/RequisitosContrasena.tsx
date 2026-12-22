@@ -3,10 +3,10 @@ import { requisitosContrasena } from '@/lib/validaciones'
 import type { Rol } from '@/layout/roles'
 
 /** Lista que se marca mientras se escribe la nueva contraseña (RN-16) */
-export function RequisitosContrasena({ rol, valor }: { rol: Rol | null; valor: string }) {
+export function RequisitosContrasena({ rol, valor, minimo }: { rol: Rol | null; valor: string; minimo?: number }) {
   return (
     <ul className="grid gap-1 text-sm sm:grid-cols-2" aria-label="Requisitos de la contraseña">
-      {requisitosContrasena(rol).map((r) => {
+      {requisitosContrasena(rol, minimo).map((r) => {
         const ok = r.cumple(valor)
         return (
           <li

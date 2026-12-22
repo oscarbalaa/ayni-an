@@ -1,0 +1,41 @@
+# Prometheus + Grafana + alertas por correo. Se agrega encima de cualquiera de las dos versiones:
+#   docker compose -f docker-compose.yml -f docker-compose.observabilidad.yml up -d
+services:
+  prometheus:
+    image: prom/prometheus:v3.7.3
+    restart: unless-stopped
+    command: [--config.file=/etc/prometheus/prometheus.yml, --storage.tsdb.retention.time=7d, --storage.tsdb.path=/prometheus]
+    volumes:
+      - ./despliegue/observabilidad/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./despliegue/observabilidad/reglas.yml:/etc/prometheus/reglas.yml:ro
+      - ayni-metricas:/prometheus
+    ports: ["127.0.0.1:9090:9090"]
+    mem_limit: 250m
+
+  sonda:
+    image: prom/blackbox-exporter:v0.27.0
+    restart: unless-stopped
+    mem_limit: 40m
+
+  alertas:
+    image: prom/alertmanager:v0.28.1
+    restart: unless-stopped
+    command: [--config.file=/etc/alertmanager/alertas.yml]
+    volumes: ["./despliegue/observabilidad/alertas.yml:/etc/alertmanager/alertas.yml:ro"]
+    mem_limit: 60m
+
+  grafana:
+    image: grafana/grafana:12.2.0
+    restart: unless-stopped
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_CLAVE:-ayni-local}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_USERS_DEFAULT_LANGUAGE: es-ES
+    volumes:
+      - ./despliegue/observabilidad/grafana:/etc/grafana/provisioning:ro
+    ports: ["127.0.0.1:3000:3000"]
+    mem_limit: 300m
+
+volumes:
+  ayni-metricas:

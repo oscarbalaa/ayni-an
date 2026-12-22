@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Support\Reglas;
+use Illuminate\Validation\Rule;
 
 /** Limpieza común antes de validar (docs/validaciones.md, "Reglas generales") */
 trait LimpiaDatos
@@ -40,7 +41,7 @@ trait LimpiaDatos
     protected function reglasContacto(?int $usuarioId): array
     {
         return [
-            'correo' => ['nullable', 'string', 'max:120', 'regex:'.Reglas::CORREO, "unique:usuario,email,{$usuarioId}"],
+            'correo' => ['nullable', 'string', 'max:120', 'regex:'.Reglas::CORREO, Rule::unique('usuario', 'email')->ignore($usuarioId)],
             'celular' => ['nullable', 'string', 'regex:'.Reglas::CELULAR],
         ];
     }

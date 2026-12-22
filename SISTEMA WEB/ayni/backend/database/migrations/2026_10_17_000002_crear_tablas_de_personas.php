@@ -12,9 +12,9 @@ return new class extends Migracion
             $t->comment('Datos personales comunes de administrativos, docentes y estudiantes');
             $t->id();
             $t->string('tipo_documento', 15)->default('DNI')->comment('DNI, CE o PASAPORTE');
-            $t->string('numero_documento', 20);
-            $t->string('nombres', 100);
-            $t->string('apellidos', 100);
+            $t->string('numero_documento', 20)->collation(self::SIN_TILDES);
+            $t->string('nombres', 100)->collation(self::SIN_TILDES);
+            $t->string('apellidos', 100)->collation(self::SIN_TILDES);
             $t->date('fecha_nacimiento')->nullable();
             $t->char('sexo', 1)->nullable()->comment('M o F');
             $t->string('celular', 20)->nullable();
@@ -56,7 +56,7 @@ return new class extends Migracion
             $t->id();
             $t->foreignId('persona_id')->unique()->constrained('persona');
             $t->foreignId('usuario_id')->unique()->constrained('usuario');
-            $t->string('codigo', 30)->unique()->comment('E-AAAA-NNN; también es su usuario');
+            $t->string('codigo', 30)->collation(self::SIN_TILDES)->unique()->comment('E-AAAA-NNN; también es su usuario');
             $t->date('fecha_ingreso')->nullable();
             $t->string('estado', 15)->default('ACTIVO')->comment('ACTIVO, RETIRADO, TRASLADADO o EGRESADO');
         });
@@ -66,15 +66,14 @@ return new class extends Migracion
             $t->comment('Apoderados del estudiante (sin acceso al sistema en la Unidad 1)');
             $t->id();
             $t->foreignId('estudiante_id')->constrained('estudiante')->cascadeOnDelete();
-            $t->string('nombres', 150)->comment('Nombre completo');
+            $t->string('nombres', 150)->collation(self::SIN_TILDES)->comment('Nombre completo');
             $t->string('celular', 20)->nullable();
             $t->string('correo', 120)->nullable();
             $t->string('parentesco', 40)->nullable()->comment('Padre, Madre, Tutor legal, Abuelo(a), Tío(a), Hermano(a), Otro');
             $t->boolean('es_principal')->default(false);
             // Solo un principal por estudiante: el índice único ignora los NULL
-            $t->unsignedTinyInteger('principal_unico')->storedAs('IF(es_principal, 1, NULL)')->nullable()->comment('Calculada: 1 si es principal');
-            $t->unique(['estudiante_id', 'principal_unico'], 'ux_apoderado_principal');
         });
+        $this->unicoSi('apoderado', 'ux_apoderado_principal', 'estudiante_id', 'es_principal');
     }
 
     public function down(): void

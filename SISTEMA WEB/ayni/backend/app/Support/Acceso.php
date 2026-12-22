@@ -15,7 +15,7 @@ class Acceso
     public const FORMATO_USUARIO = [
         'estudiante' => ['/^E-\d{4}-\d{3}$/D', 'El código tiene el formato E-AAAA-NNN (por ejemplo, E-2026-001).'],
         'docente' => ['/^\d{8}$/D', 'El DNI debe tener 8 dígitos.'],
-        'admin' => ['/^[A-Za-z][A-Za-z0-9._]{3,29}$/D', 'El usuario tiene de 4 a 30 caracteres, empieza con letra y solo usa letras, números, punto o guion bajo.'],
+        'admin' => ['/^([A-Za-z][A-Za-z0-9._]{3,29}|[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,})$/D', 'El usuario tiene de 4 a 30 caracteres, empieza con letra y solo usa letras, números, punto o guion bajo.'],
     ];
 
     public static function desdeRol(string $rol): string

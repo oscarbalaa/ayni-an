@@ -1,0 +1,241 @@
+%% Generado desde docs/bd/diccionario.md: tablas principales y sus relaciones
+erDiagram
+    direction LR
+    persona ||--o{ docente : ""
+    usuario ||--o{ docente : ""
+    persona ||--o{ estudiante : ""
+    usuario ||--o{ estudiante : ""
+    estudiante ||--o{ apoderado : ""
+    periodo_academico ||--o{ subperiodo : ""
+    usuario ||--o{ subperiodo : ""
+    periodo_academico ||--o{ aula : ""
+    grado ||--o{ aula : ""
+    docente ||--o{ aula : ""
+    estudiante ||--o{ matricula : ""
+    aula ||--o{ matricula : ""
+    periodo_academico ||--o{ matricula : ""
+    usuario ||--o{ matricula : ""
+    aula ||--o{ curso_aula : ""
+    asignatura ||--o{ curso_aula : ""
+    docente ||--o{ curso_aula : ""
+    curso_aula ||--o{ evaluacion : ""
+    subperiodo ||--o{ evaluacion : ""
+    usuario ||--o{ evaluacion : ""
+    evaluacion ||--o{ entrega : ""
+    matricula ||--o{ entrega : ""
+    evaluacion ||--o{ nota_evaluacion : ""
+    matricula ||--o{ nota_evaluacion : ""
+    usuario ||--o{ nota_evaluacion : ""
+    matricula ||--o{ calificacion_periodo : ""
+    curso_aula ||--o{ calificacion_periodo : ""
+    subperiodo ||--o{ calificacion_periodo : ""
+    usuario ||--o{ calificacion_periodo : ""
+    curso_aula ||--o{ sesion_clase : ""
+    subperiodo ||--o{ sesion_clase : ""
+    usuario ||--o{ sesion_clase : ""
+    sesion_clase ||--o{ asistencia : ""
+    matricula ||--o{ asistencia : ""
+    usuario ||--o{ asistencia : ""
+    matricula ||--o{ incidencia : ""
+    usuario ||--o{ incidencia : ""
+    matricula ||--o{ llamada_direccion : ""
+    incidencia ||--o{ llamada_direccion : ""
+    usuario ||--o{ llamada_direccion : ""
+    matricula ||--o{ prediccion_riesgo : ""
+    subperiodo ||--o{ prediccion_riesgo : ""
+    modelo_ml ||--o{ prediccion_riesgo : ""
+    prediccion_riesgo ||--o{ factor_riesgo : ""
+    prediccion_riesgo ||--o{ alerta_estudiantil : ""
+    matricula ||--o{ alerta_estudiantil : ""
+    subperiodo ||--o{ alerta_estudiantil : ""
+    docente ||--o{ alerta_estudiantil : ""
+    alerta_estudiantil ||--o{ intervencion : ""
+    usuario ||--o{ intervencion : ""
+    usuario ||--o{ notificacion : ""
+    usuario {
+        bigint id PK
+        character username
+        character email
+        bigint creado_por FK
+        bigint actualizado_por FK
+    }
+    persona {
+        bigint id PK
+        character tipo_documento
+        character numero_documento
+    }
+    docente {
+        bigint id PK
+        bigint persona_id FK
+        bigint usuario_id FK
+        character titulo
+        character especialidad
+    }
+    estudiante {
+        bigint id PK
+        bigint persona_id FK
+        bigint usuario_id FK
+        character codigo
+        date fecha_ingreso
+    }
+    apoderado {
+        bigint id PK
+        bigint estudiante_id FK
+        character nombres
+        character celular
+    }
+    periodo_academico {
+        bigint id PK
+        character nombre
+        date fecha_inicio
+    }
+    subperiodo {
+        bigint id PK
+        bigint periodo_id FK
+        smallint numero
+        character nombre
+        bigint cerrado_por FK
+    }
+    grado {
+        bigint id PK
+        character nivel
+        smallint numero
+    }
+    aula {
+        bigint id PK
+        bigint periodo_id FK
+        bigint grado_id FK
+        bigint tutor_docente_id FK
+        smallint capacidad
+        character ambiente
+    }
+    matricula {
+        bigint id PK
+        bigint estudiante_id FK
+        bigint aula_id FK
+        bigint periodo_id FK
+        date fecha
+        character estado
+        bigint registrado_por FK
+    }
+    asignatura {
+        bigint id PK
+        character codigo
+        character nombre
+    }
+    curso_aula {
+        bigint id PK
+        bigint aula_id FK
+        bigint asignatura_id FK
+        bigint docente_id FK
+    }
+    evaluacion {
+        bigint id PK
+        bigint curso_aula_id FK
+        bigint subperiodo_id FK
+        character titulo
+        text indicaciones
+        bigint creado_por FK
+    }
+    entrega {
+        bigint id PK
+        bigint evaluacion_id FK
+        bigint matricula_id FK
+        character estado
+        timestamp entregada_en
+    }
+    nota_evaluacion {
+        bigint id PK
+        bigint evaluacion_id FK
+        bigint matricula_id FK
+        numeric nota
+        character estado_entrega
+        bigint registrado_por FK
+    }
+    calificacion_periodo {
+        bigint id PK
+        bigint matricula_id FK
+        bigint curso_aula_id FK
+        bigint subperiodo_id FK
+        numeric promedio
+        character estado
+        bigint publicado_por FK
+    }
+    sesion_clase {
+        bigint id PK
+        bigint curso_aula_id FK
+        bigint subperiodo_id FK
+        date fecha
+        character tema
+        bigint registrado_por FK
+    }
+    asistencia {
+        bigint id PK
+        bigint sesion_clase_id FK
+        bigint matricula_id FK
+        character estado
+        character observacion
+        bigint registrado_por FK
+        bigint modificado_por FK
+    }
+    incidencia {
+        bigint id PK
+        bigint matricula_id FK
+        bigint registrado_por FK
+        date fecha
+        character gravedad
+    }
+    llamada_direccion {
+        bigint id PK
+        bigint matricula_id FK
+        bigint incidencia_id FK
+        bigint registrado_por FK
+        date fecha
+        character motivo
+        boolean cita_apoderado
+        character acuerdo
+    }
+    modelo_ml {
+        bigint id PK
+        character nombre
+        character version
+    }
+    prediccion_riesgo {
+        bigint id PK
+        bigint matricula_id FK
+        bigint subperiodo_id FK
+        bigint modelo_id FK
+        timestamp fecha
+        numeric probabilidad
+        character nivel_riesgo
+        json features
+        text resumen_texto
+    }
+    factor_riesgo {
+        bigint id PK
+        bigint prediccion_id FK
+        character variable
+        character valor
+    }
+    alerta_estudiantil {
+        bigint id PK
+        bigint prediccion_id FK
+        bigint matricula_id FK
+        bigint subperiodo_id FK
+        bigint responsable_docente_id FK
+        character estado
+        character justificacion_cambio
+    }
+    intervencion {
+        bigint id PK
+        bigint alerta_id FK
+        bigint responsable_id FK
+        character tipo
+        character descripcion
+    }
+    notificacion {
+        bigint id PK
+        bigint usuario_id FK
+        character tipo
+        character titulo
+    }

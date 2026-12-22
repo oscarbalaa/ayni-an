@@ -1,0 +1,6 @@
+# En local el correo llega a Mailpit; en un servidor se cambian estas direcciones por las del SMTP real
+global: { smtp_smarthost: "mailpit:1025", smtp_from: "alertas@ayni.local", smtp_require_tls: false }
+route: { receiver: equipo, group_wait: 10s, repeat_interval: 4h }
+receivers:
+  - name: equipo
+    email_configs: [{ to: "equipo@ayni.local", send_resolved: true }]

@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { FilePlus2, History, Info, Search, X } from 'lucide-react'
-import { useCallback, useEffect, useId, useState } from 'react'
+import { FilePlus2, History, Info, PhoneCall, TriangleAlert, X } from 'lucide-react'
+import { useCallback, useId, useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { useSearchParams } from 'react-router'
 import { useAvisos } from '@/components/ui/avisos-contexto'
@@ -15,7 +15,6 @@ import type { ErrorApi } from '@/lib/api'
 import { fechaCorta, hoyIso } from '@/lib/asistencia'
 import {
   GRAVEDADES,
-  useEstudiantesIncidencia,
   useIncidencias,
   useRegistrarIncidencia,
   type EstudianteIncidencia,
@@ -24,7 +23,10 @@ import {
   type RolIncidencias,
 } from '@/lib/incidencias'
 import { esquemaIncidencia, type DatosIncidencia } from '@/lib/validaciones'
+import { Pestanas } from '@/components/ui/pestanas'
 import { Buscador } from '../admin/estudiantes/Buscador'
+import { ElegirEstudiante } from './ElegirEstudiante'
+import { Llamadas } from './Llamadas'
 
 const GRAVEDAD = Object.fromEntries(GRAVEDADES.map((g) => [g.valor, g])) as Record<
   Gravedad,
@@ -40,6 +42,8 @@ const SUBTITULO: Record<RolIncidencias, string> = {
 export default function Incidencias({ rol }: { rol: RolIncidencias }) {
   const [parametros, setParametros] = useSearchParams()
   const matricula = parametros.get('matricula') ?? ''
+  const vista = parametros.get('vista') === 'direccion' ? 'direccion' : 'incidencias'
+  const cambiarVista = (v: string) => setParametros(v === 'direccion' ? { vista: v } : {}, { replace: true })
   const [buscar, setBuscar] = useState('')
   const [tipo, setTipo] = useState('')
   const [gravedad, setGravedad] = useState('')
@@ -80,148 +84,170 @@ export default function Incidencias({ rol }: { rol: RolIncidencias }) {
           <h1 className="text-3xl font-black sm:text-4xl">Incidencias</h1>
           <p className="mt-1 text-lg text-texto-suave">{SUBTITULO[rol]}</p>
         </div>
-        <Button asChild variante="secundario" className="xl:hidden">
+        <Button asChild variante="secundario" className={vista === 'direccion' ? 'hidden' : 'xl:hidden'}>
           <a href="#registrar-incidencia">
             <FilePlus2 className="size-5" aria-hidden /> Registrar incidencia
           </a>
         </Button>
       </header>
 
-      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_26rem]">
-        <Card className="flex flex-col gap-4">
-          {matricula && (
-            <p
-              className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-info/8 px-4 py-3"
-              role="status"
-            >
-              <span className="flex items-center gap-2 font-bold">
-                <History className="size-5 text-info" aria-hidden />
-                Historial de {delHistorial?.estudiante.nombre ?? 'un estudiante'}
-              </span>
-              <Button variante="fantasma" tamano="chico" onClick={() => historial(null)}>
-                <X className="size-4" aria-hidden /> Ver todas
-              </Button>
-            </p>
-          )}
-          <div className="grid gap-4 sm:grid-cols-2 2xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)]">
-            <div className="sm:col-span-2 2xl:col-span-1">
-              <Buscador placeholder="Nombre o código del estudiante" onBuscar={alBuscar} />
-            </div>
-            <Selector
-              etiqueta="Tipo"
-              value={tipo}
-              onChange={filtro(setTipo)}
-              opciones={[
-                { valor: '', texto: 'Todos' },
-                ...(data?.tipos ?? []).map((t) => ({ valor: String(t.id), texto: t.nombre })),
-              ]}
-            />
-            <Selector
-              etiqueta="Gravedad"
-              value={gravedad}
-              onChange={filtro(setGravedad)}
-              opciones={[{ valor: '', texto: 'Todas' }, ...GRAVEDADES.map((g) => ({ valor: g.valor, texto: g.texto }))]}
-            />
-            {(data?.aulas.length ?? 0) > 1 && (
-              <Selector
-                etiqueta="Aula"
-                value={aula}
-                onChange={filtro(setAula)}
-                className="sm:col-span-2 2xl:col-span-1"
-                opciones={[
-                  { valor: '', texto: 'Todas' },
-                  ...(data?.aulas ?? []).map((a) => ({ valor: String(a.id), texto: a.nombre })),
-                ]}
-              />
-            )}
-          </div>
-          {data && <Resumen resumen={data.resumen} />}
-          {isPending ? (
-            <Esqueleto className="h-64" />
-          ) : isError ? (
-            <EstadoVacio
-              titulo="No se pudo cargar las incidencias"
-              accion={<Button onClick={() => refetch()}>Reintentar</Button>}
-            />
-          ) : (
-            <TablaDatos
-              filas={data.datos}
-              claveFila={(i) => i.id}
-              descripcion="Incidencias"
-              vacio={
-                buscar || tipo || gravedad || aula
-                  ? 'Ninguna incidencia coincide con los filtros.'
-                  : 'Aún no hay incidencias registradas.'
-              }
-              paginacion={{ pagina: data.pagina, total: data.total, porPagina: data.por_pagina, onCambiar: setPagina }}
-              columnas={[
-                {
-                  clave: 'estudiante',
-                  titulo: 'Estudiante',
-                  principal: true,
-                  celda: (i) => (
-                    <span className="block leading-tight">
-                      <button
-                        type="button"
-                        onClick={() => historial(i.estudiante.matricula_id)}
-                        className="cursor-pointer text-left font-bold hover:text-accion hover:underline"
-                        aria-label={`Ver historial de ${i.estudiante.nombre}`}
-                      >
-                        {i.estudiante.nombre}
-                      </button>
-                      <span className="block text-sm text-texto-suave">
-                        {i.aula} · {i.registrado_por}
-                      </span>
-                    </span>
-                  ),
-                },
-                {
-                  clave: 'tipo',
-                  titulo: 'Tipo',
-                  celda: (i) => (
-                    <span className="block max-w-xs leading-tight">
-                      <span className="block font-semibold">{i.tipo}</span>
-                      <span className="line-clamp-2 text-sm text-texto-suave" title={i.descripcion}>
-                        {i.descripcion}
-                      </span>
-                    </span>
-                  ),
-                },
-                {
-                  clave: 'gravedad',
-                  titulo: 'Gravedad',
-                  celda: (i) => (
-                    <Insignia tono={GRAVEDAD[i.gravedad].tono} punto>
-                      {GRAVEDAD[i.gravedad].texto}
-                    </Insignia>
-                  ),
-                },
-                {
-                  clave: 'fecha',
-                  titulo: 'Fecha',
-                  celda: (i) => <span className="whitespace-nowrap">{fechaCorta(i.fecha)}</span>,
-                },
-              ]}
-            />
-          )}
-        </Card>
+      <Pestanas
+        etiqueta="Seguimiento de conducta"
+        activa={vista}
+        onCambiar={cambiarVista}
+        pestanas={[
+          { id: 'incidencias', texto: 'Incidencias', icono: TriangleAlert },
+          { id: 'direccion', texto: 'Llamadas a Dirección', icono: PhoneCall },
+        ]}
+      >
+        {vista === 'direccion' ? (
+          <Llamadas rol={rol} />
+        ) : (
+          <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_26rem]">
+            <Card className="flex flex-col gap-4">
+              {matricula && (
+                <p
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-info/8 px-4 py-3"
+                  role="status"
+                >
+                  <span className="flex items-center gap-2 font-bold">
+                    <History className="size-5 text-info" aria-hidden />
+                    Historial de {delHistorial?.estudiante.nombre ?? 'un estudiante'}
+                  </span>
+                  <Button variante="fantasma" tamano="chico" onClick={() => historial(null)}>
+                    <X className="size-4" aria-hidden /> Ver todas
+                  </Button>
+                </p>
+              )}
+              <div className="grid gap-4 sm:grid-cols-2 2xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)]">
+                <div className="sm:col-span-2 2xl:col-span-1">
+                  <Buscador placeholder="Nombre o código del estudiante" onBuscar={alBuscar} />
+                </div>
+                <Selector
+                  etiqueta="Tipo"
+                  value={tipo}
+                  onChange={filtro(setTipo)}
+                  opciones={[
+                    { valor: '', texto: 'Todos' },
+                    ...(data?.tipos ?? []).map((t) => ({ valor: String(t.id), texto: t.nombre })),
+                  ]}
+                />
+                <Selector
+                  etiqueta="Gravedad"
+                  value={gravedad}
+                  onChange={filtro(setGravedad)}
+                  opciones={[
+                    { valor: '', texto: 'Todas' },
+                    ...GRAVEDADES.map((g) => ({ valor: g.valor, texto: g.texto })),
+                  ]}
+                />
+                {(data?.aulas.length ?? 0) > 1 && (
+                  <Selector
+                    etiqueta="Aula"
+                    value={aula}
+                    onChange={filtro(setAula)}
+                    className="sm:col-span-2 2xl:col-span-1"
+                    opciones={[
+                      { valor: '', texto: 'Todas' },
+                      ...(data?.aulas ?? []).map((a) => ({ valor: String(a.id), texto: a.nombre })),
+                    ]}
+                  />
+                )}
+              </div>
+              {data && <Resumen resumen={data.resumen} />}
+              {isPending ? (
+                <Esqueleto className="h-64" />
+              ) : isError ? (
+                <EstadoVacio
+                  titulo="No se pudo cargar las incidencias"
+                  accion={<Button onClick={() => refetch()}>Reintentar</Button>}
+                />
+              ) : (
+                <TablaDatos
+                  filas={data.datos}
+                  claveFila={(i) => i.id}
+                  descripcion="Incidencias"
+                  vacio={
+                    buscar || tipo || gravedad || aula
+                      ? 'Ninguna incidencia coincide con los filtros.'
+                      : 'Aún no hay incidencias registradas.'
+                  }
+                  paginacion={{
+                    pagina: data.pagina,
+                    total: data.total,
+                    porPagina: data.por_pagina,
+                    onCambiar: setPagina,
+                  }}
+                  columnas={[
+                    {
+                      clave: 'estudiante',
+                      titulo: 'Estudiante',
+                      principal: true,
+                      celda: (i) => (
+                        <span className="block leading-tight">
+                          <button
+                            type="button"
+                            onClick={() => historial(i.estudiante.matricula_id)}
+                            className="cursor-pointer text-left font-bold hover:text-accion hover:underline"
+                            aria-label={`Ver historial de ${i.estudiante.nombre}`}
+                          >
+                            {i.estudiante.nombre}
+                          </button>
+                          <span className="block text-sm text-texto-suave">
+                            {i.aula} · {i.registrado_por}
+                          </span>
+                        </span>
+                      ),
+                    },
+                    {
+                      clave: 'tipo',
+                      titulo: 'Tipo',
+                      celda: (i) => (
+                        <span className="block max-w-xs leading-tight">
+                          <span className="block font-semibold">{i.tipo}</span>
+                          <span className="line-clamp-2 text-sm text-texto-suave" title={i.descripcion}>
+                            {i.descripcion}
+                          </span>
+                        </span>
+                      ),
+                    },
+                    {
+                      clave: 'gravedad',
+                      titulo: 'Gravedad',
+                      celda: (i) => (
+                        <Insignia tono={GRAVEDAD[i.gravedad].tono} punto>
+                          {GRAVEDAD[i.gravedad].texto}
+                        </Insignia>
+                      ),
+                    },
+                    {
+                      clave: 'fecha',
+                      titulo: 'Fecha',
+                      celda: (i) => <span className="whitespace-nowrap">{fechaCorta(i.fecha)}</span>,
+                    },
+                  ]}
+                />
+              )}
+            </Card>
 
-        <Card id="registrar-incidencia" aria-labelledby="titulo-registrar" className="scroll-mt-20">
-          <h2 id="titulo-registrar" className="mb-4 text-2xl font-black">
-            Registrar incidencia
-          </h2>
-          {data ? (
-            <FormIncidencia
-              key={delHistorial ? matricula : 'nueva'}
-              rol={rol}
-              tipos={data.tipos}
-              inicial={delHistorial ? { ...delHistorial.estudiante, aula: delHistorial.aula } : null}
-            />
-          ) : (
-            <Esqueleto className="h-96" />
-          )}
-        </Card>
-      </div>
+            <Card id="registrar-incidencia" aria-labelledby="titulo-registrar" className="scroll-mt-20">
+              <h2 id="titulo-registrar" className="mb-4 text-2xl font-black">
+                Registrar incidencia
+              </h2>
+              {data ? (
+                <FormIncidencia
+                  key={delHistorial ? matricula : 'nueva'}
+                  rol={rol}
+                  tipos={data.tipos}
+                  inicial={delHistorial ? { ...delHistorial.estudiante, aula: delHistorial.aula } : null}
+                />
+              ) : (
+                <Esqueleto className="h-96" />
+              )}
+            </Card>
+          </div>
+        )}
+      </Pestanas>
     </div>
   )
 }
@@ -352,103 +378,5 @@ function FormIncidencia({
         <FilePlus2 className="size-5" aria-hidden /> {isSubmitting ? 'Guardando…' : 'Guardar incidencia'}
       </Button>
     </form>
-  )
-}
-
-/** Busca entre los estudiantes con matrícula activa que el usuario puede ver */
-function ElegirEstudiante({
-  rol,
-  elegido,
-  onElegir,
-  error,
-}: {
-  rol: RolIncidencias
-  elegido: EstudianteIncidencia | null
-  onElegir: (e: EstudianteIncidencia | null) => void
-  error?: string
-}) {
-  const id = useId()
-  const [texto, setTexto] = useState('')
-  const [buscar, setBuscar] = useState('')
-  useEffect(() => {
-    const espera = window.setTimeout(() => setBuscar(texto.trim()), 300)
-    return () => window.clearTimeout(espera)
-  }, [texto])
-  const { data, isFetching } = useEstudiantesIncidencia(rol, buscar)
-
-  if (elegido)
-    return (
-      <div className="flex flex-col gap-1.5">
-        <span className="font-bold">Estudiante</span>
-        <div className="flex items-center justify-between gap-2 rounded-xl border border-accion/40 bg-primario-suave/40 px-4 py-2.5">
-          <span className="min-w-0 leading-tight">
-            <span className="block truncate font-bold" data-testid="estudiante-elegido">
-              {elegido.nombre}
-            </span>
-            <span className="text-sm text-texto-suave">
-              {elegido.codigo} · {elegido.aula}
-            </span>
-          </span>
-          <Button variante="fantasma" tamano="chico" onClick={() => onElegir(null)}>
-            Cambiar
-          </Button>
-        </div>
-      </div>
-    )
-
-  const lista = data?.estudiantes ?? []
-  return (
-    <div className="flex flex-col gap-1.5">
-      <label htmlFor={id} className="font-bold">
-        Estudiante
-      </label>
-      <div className="relative">
-        <Search
-          className="pointer-events-none absolute top-1/2 left-3 size-5 -translate-y-1/2 text-texto-suave"
-          aria-hidden
-        />
-        <input
-          id={id}
-          type="search"
-          value={texto}
-          maxLength={100}
-          placeholder="Buscar por nombre o código…"
-          aria-invalid={error ? true : undefined}
-          aria-describedby={error ? `${id}-error` : undefined}
-          onChange={(e) => setTexto(e.target.value)}
-          className="h-11 w-full rounded-xl border border-borde bg-superficie pr-3 pl-10 outline-none focus:border-accion focus:ring-3 focus:ring-primario/20 aria-invalid:border-peligro"
-        />
-      </div>
-      {error && (
-        <p id={`${id}-error`} role="alert" className="text-sm font-semibold text-peligro">
-          {error}
-        </p>
-      )}
-      <ul
-        className="max-h-56 overflow-y-auto rounded-xl border border-borde"
-        aria-label="Estudiantes encontrados"
-        aria-busy={isFetching}
-      >
-        {lista.length === 0 ? (
-          <li className="px-4 py-3 text-texto-suave">
-            {data ? 'Ningún estudiante coincide.' : 'Buscando estudiantes…'}
-          </li>
-        ) : (
-          lista.map((e) => (
-            <li key={e.matricula_id} className="border-b border-borde last:border-b-0">
-              <button
-                type="button"
-                onClick={() => onElegir(e)}
-                className="flex w-full cursor-pointer items-center justify-between gap-2 px-4 py-2 text-left hover:bg-fondo"
-                aria-label={`Elegir a ${e.nombre}`}
-              >
-                <span className="min-w-0 truncate font-semibold">{e.nombre}</span>
-                <span className="shrink-0 text-sm text-texto-suave">{e.aula}</span>
-              </button>
-            </li>
-          ))
-        )}
-      </ul>
-    </div>
   )
 }

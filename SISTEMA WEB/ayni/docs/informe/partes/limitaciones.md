@@ -1,0 +1,6 @@
+- **Datos sintéticos.** Quien los generó puso parte de las relaciones entre variables. Los resultados no se pueden trasladar a estudiantes reales.
+- **El año de prueba se consultó más de una vez.** Después de la primera corrida se cambió el tipo de árboles y el umbral medio usando solo 2025, pero ya se conocían cifras de 2026. El resultado puede ser algo optimista.
+- **Los mismos estudiantes aparecen en varios años.** Por eso se informa aparte el resultado con estudiantes nuevos.
+- **Una sola institución.** No se evaluó con colegios de otro tamaño o nivel.
+- **No se midió el efecto.** Se sabe si el modelo acierta, no si avisar mejora las notas o la asistencia.
+- **Privacidad.** El servicio de IA no recibe datos personales, pero un conjunto real necesitaría autorización de los apoderados y anonimización.

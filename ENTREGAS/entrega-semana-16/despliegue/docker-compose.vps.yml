@@ -1,0 +1,49 @@
+# AYNI - versión web en un VPS (Hostinger KVM 1: 1 vCPU, 4 GB). Se usa encima de docker-compose.yml:
+#   docker compose --env-file .env.vps -f docker-compose.yml -f docker-compose.vps.yml up -d
+services:
+  bd:
+    # Solo desde el propio servidor: el docente entra por Adminer o por un túnel SSH
+    command: ["postgres", "-c", "shared_buffers=256MB", "-c", "max_connections=60", "-c", "random_page_cost=1.1"]
+    mem_limit: 900m
+  ia: { mem_limit: 300m }
+  archivos: { mem_limit: 300m }
+
+  app:
+    environment:
+      APP_ENV: production
+      APP_URL: https://${AYNI_DOMINIO:?Falta AYNI_DOMINIO en .env.vps}
+      AYNI_SECRETO_E2E: ""
+      # Caddy es el único que llega a este contenedor
+      AYNI_PROXIES_CONFIABLES: REMOTE_ADDR
+      MAIL_HOST: ${CORREO_HOST:-smtp.gmail.com}
+      MAIL_PORT: "587"
+      MAIL_ENCRYPTION: tls
+      MAIL_USERNAME: ${CORREO_USUARIO:-}
+      MAIL_PASSWORD: ${CORREO_CLAVE:-}
+      MAIL_FROM_ADDRESS: ${CORREO_USUARIO:-no-responder@ayni.example}
+    ports: !reset []
+    mem_limit: 900m
+
+  adminer:
+    ports: !reset []
+    mem_limit: 150m
+
+  mailpit: { profiles: ["local"] }
+
+  # HTTPS automático (Let's Encrypt)
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on: [app]
+    environment:
+      AYNI_DOMINIO: ${AYNI_DOMINIO}
+      BD_USUARIO: ${BD_PANEL_USUARIO:-docente}
+      BD_HASH: ${BD_PANEL_HASH:?Falta BD_PANEL_HASH en .env.vps}
+    ports: ["80:80", "443:443"]
+    volumes:
+      - ./despliegue/vps/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ayni-certificados:/data
+    mem_limit: 100m
+
+volumes:
+  ayni-certificados:

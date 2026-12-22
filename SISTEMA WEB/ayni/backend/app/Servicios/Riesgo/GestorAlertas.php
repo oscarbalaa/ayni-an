@@ -63,14 +63,15 @@ class GestorAlertas
         }
 
         try {
-            $id = DB::table('alerta_estudiantil')->insertGetId([
+            // Transacción anidada: en PostgreSQL un error anula todo lo demás si no hay punto de guardado
+            $id = DB::transaction(fn () => DB::table('alerta_estudiantil')->insertGetId([
                 'prediccion_id' => $prediccion,
                 'matricula_id' => $matricula,
                 'subperiodo_id' => $this->bimestre->id,
                 'responsable_docente_id' => $docente->id,
                 'estado' => 'NUEVA',
                 'fecha_creacion' => now(),
-            ]);
+            ]));
         } catch (QueryException) {
             // Otra petición la creó en paralelo (índice ux_alerta_activa)
             return false;

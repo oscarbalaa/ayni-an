@@ -1,0 +1,27 @@
+# AYNI - versión Cloud en local: varios colegios, planes y pago simulado.
+#   docker compose -p ayni-nube --env-file .env.nube -f docker-compose.yml -f docker-compose.nube.yml up -d
+# Con .env.nube (otros puertos) corre al mismo tiempo que la versión web, para compararlas.
+services:
+  # Microservicio de suscripciones: solo existe en la versión Cloud
+  suscripciones:
+    build:
+      context: servicios
+      dockerfile: suscripciones/Dockerfile
+    image: ayni-suscripciones:local
+    restart: unless-stopped
+    depends_on:
+      bd:
+        condition: service_healthy
+    environment:
+      AYNI_CLAVE_INTERNA: ${AYNI_CLAVE_INTERNA}
+      AYNI_URL_PUBLICA: http://localhost:${AYNI_PUERTO_WEB:-5174}
+      AYNI_URL_ACADEMICO: http://app
+      AYNI_PAGO_SIMULADO: "1"
+      DATABASE_URL: postgresql://${AYNI_BD_USUARIO:-ayni}:${AYNI_BD_CLAVE}@bd:5432/${AYNI_BD_NOMBRE:-ayni}
+      MAIL_HOST: mailpit
+      MAIL_PORT: "1025"
+
+  app:
+    environment:
+      AYNI_MODO: cloud
+      AYNI_URL_SUSCRIPCIONES: http://suscripciones:8080

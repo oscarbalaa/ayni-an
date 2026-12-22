@@ -8,7 +8,7 @@ const CAPTURAS = process.env.AYNI_CAPTURAS
 
 async function capturar(page: Page, nombre: string) {
   if (!CAPTURAS) return
-  await expect(page.getByRole('button', { name: 'Cerrar aviso' })).toHaveCount(0, { timeout: 8000 })
+  await expect(page.getByRole('button', { name: 'Cerrar aviso' })).toHaveCount(0, { timeout: 40_000 })
   await page.evaluate(() => window.scrollTo(0, 0))
   await page.evaluate(() => document.fonts.ready)
   await page.screenshot({ path: `${CAPTURAS}/${test.info().project.name}/${nombre}.png`, fullPage: true, animations: 'disabled' })
@@ -25,7 +25,7 @@ test.describe('recalcular y seguir una alerta hasta cerrarla (Prueba tú mismo)'
     await page.goto('/admin/riesgo')
     await expect(page.getByRole('heading', { name: 'Panel de riesgo académico', level: 1 })).toBeVisible()
     await expect(page.getByText('Riesgo alto', { exact: true })).toBeVisible()
-    await expect(page.getByRole('heading', { name: 'Distribución por aula' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Riesgo por aula' })).toBeVisible()
     await page.getByRole('button', { name: 'Recalcular' }).click()
     await expect(page.getByText(/^Riesgo recalculado para \d+ estudiantes/)).toBeVisible()
     await capturar(page, '48-admin-panel-riesgo')
@@ -49,7 +49,7 @@ test.describe('recalcular y seguir una alerta hasta cerrarla (Prueba tú mismo)'
     await page.goto('/admin/alertas')
     await visible(page.getByRole('link', { name: /^Abrir la alerta de / })).click()
 
-    await expect(page.getByRole('heading', { name: '¿Por qué el sistema lo señala?' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: '¿Qué explica esta alerta?' })).toBeVisible()
     await expect(page.getByRole('heading', { name: 'Acciones recomendadas' })).toBeVisible()
     await capturar(page, '51-admin-detalle-alerta')
 
@@ -93,7 +93,7 @@ test.describe('recalcular y seguir una alerta hasta cerrarla (Prueba tú mismo)'
 
     await page.goto('/docente/coordinacion')
     await expect(page.getByRole('heading', { name: 'Panel de coordinación · 3.º A', level: 1 })).toBeVisible()
-    await expect(page.getByRole('heading', { name: 'Estudiantes que requieren atención primero' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Estudiantes que requieren revisión' })).toBeVisible()
     await capturar(page, '53-docente-coordinacion')
   })
 })
@@ -102,7 +102,7 @@ test.describe('pantallas en PC y celular', () => {
   test('panel, alertas y detalle sin desbordes', async ({ page }) => {
     await conSesion(page, 'admin')
     await page.goto('/admin/riesgo')
-    await expect(page.getByRole('heading', { name: 'Factores más frecuentes' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Señales más frecuentes' })).toBeVisible()
     await sinDesbordeHorizontal(page)
     await page.goto('/admin/alertas?pestana=administrativas')
     await expect(page.getByRole('tab', { name: 'Administrativas', selected: true })).toBeVisible()

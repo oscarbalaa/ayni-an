@@ -1,0 +1,7 @@
+# kubectl apply -k despliegue/k8s   (el secreto "ayni" se crea antes: ver gke.sh y local.sh)
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: ayni
+resources: [espacio.yaml, bd.yaml, servicios.yaml, academico.yaml]
+labels:
+  - pairs: { app.kubernetes.io/part-of: ayni }

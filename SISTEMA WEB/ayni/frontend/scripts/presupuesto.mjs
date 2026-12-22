@@ -10,7 +10,7 @@ const INICIAL_KB = 160
 const PANTALLA_KB = 60
 
 const salida = mkdtempSync(join(tmpdir(), 'ayni-presupuesto-'))
-execFileSync('npx', ['vite', 'build', '--outDir', salida, '--emptyOutDir', '--logLevel', 'error'], { stdio: 'inherit' })
+execFileSync(process.execPath, ['node_modules/vite/bin/vite.js', 'build', '--outDir', salida, '--emptyOutDir', '--logLevel', 'error'], { stdio: 'inherit' })
 
 const kb = (archivo) => gzipSync(readFileSync(join(salida, 'assets', archivo))).length / 1024
 const archivos = readdirSync(join(salida, 'assets')).filter((a) => /\.(js|css)$/.test(a))

@@ -74,6 +74,19 @@ class ReportesAsistencia
         ];
     }
 
+    /** Lo que necesita el aviso de asistencia sin registrar, sin calcular los totales del bimestre */
+    public function clasesSinRegistrar(): array
+    {
+        $periodo = Calendario::periodoEnCurso();
+        $bimestres = $periodo ? Calendario::bimestres($periodo->id) : collect();
+        if ($bimestres->isEmpty()) {
+            return ['bimestre_id' => null, 'docentes' => []];
+        }
+        $bimestre = $this->bimestre($bimestres, null);
+
+        return ['bimestre_id' => $bimestre->id, 'docentes' => $this->sinRegistro($periodo->id, $bimestre)];
+    }
+
     /** Indicadores del bimestre: % por aula y docentes con clases sin registrar */
     public function resumenAdmin(?int $bimestreId): array
     {
@@ -92,7 +105,7 @@ class ReportesAsistencia
             ->join('curso_aula as c', 'c.id', '=', 's.curso_aula_id')
             ->where('s.subperiodo_id', $bimestre->id)->where('s.estado', 'DEFINITIVO')
             ->groupBy('c.aula_id')
-            ->selectRaw("c.aula_id, COUNT(*) as registros, COUNT(DISTINCT s.id) as clases, SUM(a.estado = 'F') as faltas, SUM(a.estado = 'T') as tardanzas, SUM(a.estado = 'J') as justificadas")
+            ->selectRaw("c.aula_id, COUNT(*) as registros, COUNT(DISTINCT s.id) as clases, COUNT(*) FILTER (WHERE a.estado = 'F') as faltas, COUNT(*) FILTER (WHERE a.estado = 'T') as tardanzas, COUNT(*) FILTER (WHERE a.estado = 'J') as justificadas")
             ->get()->keyBy('aula_id');
         $matriculados = DB::table('matricula')->where('periodo_id', $periodo->id)->where('estado', 'ACTIVA')
             ->selectRaw('aula_id, COUNT(*) as total')->groupBy('aula_id')->pluck('total', 'aula_id');

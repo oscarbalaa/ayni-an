@@ -2,15 +2,21 @@ import {
   ArrowRight,
   BellRing,
   CalendarCheck,
+  CalendarDays,
   ChartColumn,
+  ChevronRight,
   ClipboardList,
   Clock,
   Download,
   FileText,
   GraduationCap,
+  House,
+  Network,
   NotebookPen,
   ShieldAlert,
+  Upload,
   Users,
+  type LucideIcon,
 } from 'lucide-react'
 import { Link } from 'react-router'
 import { Ilustracion } from '@/components/Ilustracion'
@@ -19,6 +25,8 @@ import { Button } from '@/components/ui/button'
 import { Card, CardTitulo } from '@/components/ui/card'
 import { EstadoVacio, Esqueleto } from '@/components/ui/estados'
 import { Insignia, type Tono } from '@/components/ui/insignia'
+import { BarraUso } from '@/components/ui/barra-uso'
+import { Miga } from '@/components/ui/miga'
 import { TarjetaKpi } from '@/components/ui/tarjeta-kpi'
 import { NIVEL } from '@/lib/alertas'
 import { descargar, type ErrorApi } from '@/lib/api'
@@ -33,6 +41,9 @@ import {
   type InicioDocente,
   type InicioEstudiante,
 } from '@/lib/inicio'
+import { useT } from '@/lib/idioma'
+import { miles, soles, useMiPlan } from '@/lib/plan'
+import { usePortal } from '@/lib/portal'
 import { useSesion } from '@/lib/sesion-contexto'
 import { cn } from '@/lib/utils'
 import type { Rol } from '@/layout/roles'
@@ -68,18 +79,22 @@ const SEVERIDAD: Record<InicioAdmin['atencion'][number]['severidad'], { texto: s
 
 function InicioDeAdmin() {
   const { data, isPending, isError, refetch } = useInicio<InicioAdmin>('admin')
+  const portal = usePortal()
+  const t = useT()
   if (isPending) return <Cargando />
   if (isError) return <ErrorInicio reintentar={() => refetch()} />
   const k = data.kpis
+  const cloud = portal.modo === 'cloud'
 
   return (
     <div className="mx-auto flex max-w-7xl flex-col gap-6">
-      <p className="relative overflow-hidden rounded-2xl border border-borde bg-primario-suave/50 px-6 py-5 text-xl font-extrabold text-primario-oscuro sm:text-2xl">
-        Información clara para decidir mejor
+      <p className="flex items-center gap-4 rounded-2xl bg-marfil px-5 py-4 text-xl font-extrabold sm:text-2xl">
+        <House className="size-9 shrink-0 text-primario" aria-hidden /> Información clara para decidir mejor
       </p>
       <header>
+        <Miga pasos={['Administración', 'Inicio']} />
         <h1 className="text-3xl font-black sm:text-4xl">
-          {saludoDelDia()}, {data.nombre}
+          {t(saludoDelDia())}, {data.nombre}
         </h1>
         <p className="mt-1 text-lg text-texto-suave">{subtitulo(data)}</p>
       </header>
@@ -106,40 +121,103 @@ function InicioDeAdmin() {
         />
       </div>
 
-      <Card className="flex flex-col gap-3" aria-labelledby="titulo-atencion">
-        <CardTitulo id="titulo-atencion">Necesitan su atención ({data.atencion.length})</CardTitulo>
-        {data.atencion.length === 0 ? (
-          <p className="text-texto-suave">Nada pendiente por ahora.</p>
-        ) : (
-          <ul className="flex flex-col divide-y divide-borde">
-            {data.atencion.map((a) => (
-              <li key={a.id} className="flex flex-wrap items-center gap-3 py-3">
-                <span className="min-w-0 flex-1 basis-64">
-                  <span className="block font-semibold">{a.titulo}</span>
-                  {a.detalle && <span className="block text-sm text-texto-suave">{a.detalle}</span>}
-                </span>
-                <Insignia tono={SEVERIDAD[a.severidad].tono} punto>
-                  {SEVERIDAD[a.severidad].texto}
-                </Insignia>
-                <Button asChild variante="secundario" tamano="chico">
-                  <Link to={a.enlace} aria-label={`Resolver: ${a.titulo}`}>
-                    Resolver <ArrowRight className="size-4" aria-hidden />
-                  </Link>
-                </Button>
-              </li>
-            ))}
-          </ul>
-        )}
-        <Link
-          to="/admin/alertas?pestana=administrativas"
-          className="self-end text-sm font-bold text-accion hover:underline"
-        >
-          Ver todas las alertas administrativas
-        </Link>
-      </Card>
+      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
+        <div className="flex flex-col gap-6">
+          <Card className="flex flex-col gap-3" aria-labelledby="titulo-atencion">
+            <CardTitulo id="titulo-atencion">Necesitan su atención ({data.atencion.length})</CardTitulo>
+            {data.atencion.length === 0 ? (
+              <p className="text-texto-suave">Nada pendiente por ahora.</p>
+            ) : (
+              <ul className="flex flex-col divide-y divide-borde">
+                {data.atencion.map((a) => (
+                  <li key={a.id} className="flex flex-wrap items-center gap-3 py-3">
+                    <span className="min-w-0 flex-1 basis-64">
+                      <span className="block font-semibold">{a.titulo}</span>
+                      {a.detalle && <span className="block text-sm text-texto-suave">{a.detalle}</span>}
+                    </span>
+                    <Insignia tono={SEVERIDAD[a.severidad].tono} punto>
+                      {SEVERIDAD[a.severidad].texto}
+                    </Insignia>
+                    <Button asChild variante="secundario" tamano="chico">
+                      <Link to={a.enlace} aria-label={`Resolver: ${a.titulo}`}>
+                        Resolver <ArrowRight className="size-4" aria-hidden />
+                      </Link>
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <Link
+              to="/admin/alertas?pestana=administrativas"
+              className="self-end text-sm font-bold text-accion hover:underline"
+            >
+              Ver todas las alertas administrativas
+            </Link>
+          </Card>
 
-      {data.avance && data.bimestre && <AvanceRegistro avance={data.avance} bimestre={data.bimestre.nombre} />}
+          {data.avance && data.bimestre && <AvanceRegistro avance={data.avance} bimestre={data.bimestre.nombre} />}
+        </div>
+        <div className="flex flex-col gap-6">
+          <Accesos />
+          {cloud && <TarjetaPlan />}
+        </div>
+      </div>
     </div>
+  )
+}
+
+const ACCESOS: [LucideIcon, string, string][] = [
+  [FileText, 'Matrículas', '/admin/estudiantes?pestana=matriculas'],
+  [CalendarDays, 'Periodos y bimestres', '/admin/estructura?pestana=periodos'],
+  [Network, 'Grados, secciones y aulas', '/admin/estructura?pestana=aulas'],
+  [NotebookPen, 'Asignaturas', '/admin/estructura?pestana=asignaturas'],
+  [Clock, 'Carga académica y horarios', '/admin/estructura?pestana=carga'],
+  [Upload, 'Importar estudiantes', '/admin/estudiantes?pestana=importar'],
+]
+
+function Accesos() {
+  return (
+    <Card aria-labelledby="titulo-accesos">
+      <CardTitulo id="titulo-accesos">Accesos de gestión</CardTitulo>
+      <ul className="mt-2 divide-y divide-borde">
+        {ACCESOS.map(([Icono, texto, a]) => (
+          <li key={a}>
+            <Link to={a} className="flex items-center gap-3 py-2.5 font-semibold hover:text-accion">
+              <Icono className="size-5 text-primario" aria-hidden />
+              <span className="flex-1">{texto}</span>
+              <ChevronRight className="size-4 text-texto-suave" aria-hidden />
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </Card>
+  )
+}
+
+function TarjetaPlan() {
+  const { data } = useMiPlan()
+  if (!data) return null
+  const { plan } = data.suscripcion
+  return (
+    <Card className="flex flex-col gap-3" aria-labelledby="titulo-plan">
+      <div>
+        <CardTitulo id="titulo-plan">
+          {plan.plan === 'gratis' ? plan.plan_nombre : `Plan ${plan.plan_nombre}`}
+        </CardTitulo>
+        <p className="text-texto-suave">
+          {plan.plan === 'gratis' ? 'Sin costo' : `${soles(plan.precio)} al mes con IGV`}
+        </p>
+      </div>
+      <BarraUso
+        etiqueta="Estudiantes activos"
+        usado={data.uso.estudiantes}
+        total={plan.estudiantes}
+        texto={`${miles(data.uso.estudiantes)} / ${miles(plan.estudiantes)}`}
+      />
+      <Button asChild variante="secundario">
+        <Link to="/admin/plan">Ver suscripción</Link>
+      </Button>
+    </Card>
   )
 }
 

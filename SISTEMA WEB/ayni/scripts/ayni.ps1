@@ -96,11 +96,14 @@ function Asegurar-Env {
     if (-not $cfg['AYNI_SECRETO_E2E']) {
         Escribir-ValorEnv 'AYNI_SECRETO_E2E' (Nuevo-SecretoE2E)
     }
+    if (-not $cfg['AYNI_CLAVE_INTERNA']) {
+        Escribir-ValorEnv 'AYNI_CLAVE_INTERNA' (Nuevo-SecretoE2E)
+    }
 }
 
 function Puertos {
     $cfg = Leer-Env
-    $defecto = @{ AYNI_PUERTO_WEB = 5173; AYNI_PUERTO_PMA = 8080; AYNI_PUERTO_CORREO = 8025; AYNI_PUERTO_BD = 3307 }
+    $defecto = @{ AYNI_PUERTO_WEB = 5173; AYNI_PUERTO_ADMINER = 8080; AYNI_PUERTO_CORREO = 8025; AYNI_PUERTO_BD = 5433 }
     $p = @{}
     foreach ($k in $defecto.Keys) {
         if ($cfg[$k]) { $p[$k] = [int]$cfg[$k] } else { $p[$k] = $defecto[$k] }
@@ -256,10 +259,10 @@ function Programa-EnPuerto([int]$Puerto) {
 
 function Revisar-Puertos {
     if ((Servicios-Corriendo).Count -gt 0) { return $true }
-    $nombres = @{ AYNI_PUERTO_WEB = 'web'; AYNI_PUERTO_PMA = 'phpMyAdmin'; AYNI_PUERTO_CORREO = 'correos'; AYNI_PUERTO_BD = 'base de datos' }
+    $nombres = @{ AYNI_PUERTO_WEB = 'web'; AYNI_PUERTO_ADMINER = 'Adminer'; AYNI_PUERTO_CORREO = 'correos'; AYNI_PUERTO_BD = 'base de datos' }
     $puertos = Puertos
     $todoBien = $true
-    foreach ($clave in @('AYNI_PUERTO_WEB', 'AYNI_PUERTO_PMA', 'AYNI_PUERTO_CORREO', 'AYNI_PUERTO_BD')) {
+    foreach ($clave in @('AYNI_PUERTO_WEB', 'AYNI_PUERTO_ADMINER', 'AYNI_PUERTO_CORREO', 'AYNI_PUERTO_BD')) {
         $puerto = $puertos[$clave]
         if (Test-PuertoLibre $puerto) { continue }
         $programa = Programa-EnPuerto $puerto
@@ -328,7 +331,6 @@ function Actualizar-Credenciales {
     $cfg = Leer-Env
     $usuarioBd = if ($cfg['AYNI_BD_USUARIO']) { $cfg['AYNI_BD_USUARIO'] } else { 'ayni' }
     $claveBd = if ($cfg['AYNI_BD_CLAVE']) { $cfg['AYNI_BD_CLAVE'] } else { 'AyniLocal2026' }
-    $claveRoot = if ($cfg['AYNI_BD_ROOT_CLAVE']) { $cfg['AYNI_BD_ROOT_CLAVE'] } else { 'AyniRoot2026' }
     $nombreBd = if ($cfg['AYNI_BD_NOMBRE']) { $cfg['AYNI_BD_NOMBRE'] } else { 'ayni' }
     $ip = Ip-Local
     $tablaLh = ''
@@ -355,17 +357,17 @@ function Actualizar-Credenciales {
 DIRECCIONES
   Sistema AYNI ............. http://localhost:$($p.AYNI_PUERTO_WEB)
   Desde un celular (Wi-Fi) . http://${ip}:$($p.AYNI_PUERTO_WEB)
-  phpMyAdmin (ver la BD) ... http://localhost:$($p.AYNI_PUERTO_PMA)
+  Adminer (ver la BD) ...... http://localhost:$($p.AYNI_PUERTO_ADMINER)
   Correos de prueba ........ http://localhost:$($p.AYNI_PUERTO_CORREO)
   Versión web (hosting) .... $script:UrlHosting
                              (los mismos usuarios de demostración)
 
-BASE DE DATOS LOCAL (para phpMyAdmin)
+BASE DE DATOS LOCAL (para Adminer)
   Usuario .......... $usuarioBd
   Contraseña ....... $claveBd
   Base de datos .... $nombreBd
-  Administrador .... root / $claveRoot
-  Desde otro programa (HeidiSQL, Workbench): 127.0.0.1, puerto $($p.AYNI_PUERTO_BD)
+  Servidor ......... bd (motor PostgreSQL)
+  Desde otro programa (DBeaver, pgAdmin): 127.0.0.1, puerto $($p.AYNI_PUERTO_BD)
 
 USUARIOS DE DEMOSTRACIÓN (entran por "Ingresar" o "Administración")
   Rol                    Usuario      Contraseña  Persona
@@ -376,7 +378,7 @@ USUARIOS DE DEMOSTRACIÓN (entran por "Ingresar" o "Administración")
   Estudiante secundaria  E-2026-001   piki2026    Valeria Quispe (3.º B)
   Estudiante primaria .. E-2026-002   piki2026    Mateo Flores (4.º primaria)
   Los demás docentes entran con su DNI y Ayni#2026; los demás
-  estudiantes con su código y piki2026 (ver phpMyAdmin).
+  estudiantes con su código y piki2026 (ver Adminer).
 
   Al ingresar se pide el código de la imagen (captcha).
   Tras 5 intentos fallidos la cuenta se bloquea: las de administración
@@ -407,8 +409,8 @@ function Accion-Verificar {
 
     $corriendo = Servicios-Corriendo
     $p = Puertos
-    $nombres = @{ AYNI_PUERTO_WEB = 'web'; AYNI_PUERTO_PMA = 'phpMyAdmin'; AYNI_PUERTO_CORREO = 'correos'; AYNI_PUERTO_BD = 'base de datos' }
-    foreach ($k in @('AYNI_PUERTO_WEB', 'AYNI_PUERTO_PMA', 'AYNI_PUERTO_CORREO', 'AYNI_PUERTO_BD')) {
+    $nombres = @{ AYNI_PUERTO_WEB = 'web'; AYNI_PUERTO_ADMINER = 'Adminer'; AYNI_PUERTO_CORREO = 'correos'; AYNI_PUERTO_BD = 'base de datos' }
+    foreach ($k in @('AYNI_PUERTO_WEB', 'AYNI_PUERTO_ADMINER', 'AYNI_PUERTO_CORREO', 'AYNI_PUERTO_BD')) {
         if ($corriendo.Count -gt 0) { Escribir-Ok "Puerto $($p[$k]) ($($nombres[$k])) usado por AYNI" }
         elseif (Test-PuertoLibre $p[$k]) { Escribir-Ok "Puerto $($p[$k]) ($($nombres[$k])) libre" }
         else { Escribir-Error "Puerto $($p[$k]) ($($nombres[$k])) ocupado por $(Programa-EnPuerto $p[$k])"; Escribir-Info 'Al encender, el panel ofrece usar otro.'; $fallas++ }
@@ -422,7 +424,7 @@ function Accion-Verificar {
         return ($fallas -eq 0)
     }
 
-    foreach ($s in @('mysql', 'app', 'phpmyadmin', 'mailpit')) {
+    foreach ($s in @('bd', 'ia', 'archivos', 'app', 'adminer', 'mailpit')) {
         if ($corriendo -contains $s) { Escribir-Ok "Servicio $s en marcha" } else { Escribir-Error "Servicio $s detenido"; $fallas++ }
     }
 
@@ -494,7 +496,7 @@ function Accion-Instalar {
     Escribir-Ok 'AYNI construido'
 
     Escribir-Paso 'Paso 5 de 6: encender y preparar la base de datos'
-    Compose up -d mysql app phpmyadmin mailpit
+    Compose up -d bd ia archivos app adminer mailpit
     if (-not (Esperar-Api)) { Escribir-Error 'AYNI no respondió a tiempo. Revisa los registros con la opción [12].'; return $false }
     Artisan ayni:preparar-bd
     if ($LASTEXITCODE -ne 0) { Escribir-Error 'No se pudo preparar la base de datos.'; return $false }
@@ -522,7 +524,7 @@ function Accion-Encender {
     # Si la carpeta se actualizó a una versión nueva, se reconstruye; sin cambios Docker reutiliza lo construido
     Compose build app
     if ($LASTEXITCODE -ne 0) { Escribir-Aviso 'No se pudo actualizar AYNI (¿sin internet?): se enciende la versión ya instalada.' }
-    Compose up -d mysql app phpmyadmin mailpit
+    Compose up -d bd ia archivos app adminer mailpit
     if (-not (Esperar-Api)) { Escribir-Error 'AYNI no respondió a tiempo. Revisa los registros con la opción [12].'; return $false }
     # Aplica las tablas nuevas de una versión más reciente (no borra datos)
     Artisan ayni:preparar-bd | Out-Null
@@ -578,9 +580,9 @@ function Accion-Manual {
     Start-Process explorer.exe -ArgumentList "`"$(Join-Path $script:Raiz 'docs\manual')`""
 }
 
-function Accion-PhpMyAdmin {
+function Accion-Adminer {
     if (Requiere-Encendido) {
-        Start-Process "http://localhost:$((Puertos).AYNI_PUERTO_PMA)"
+        Start-Process "http://localhost:$((Puertos).AYNI_PUERTO_ADMINER)"
         Escribir-Info 'Usuario y contraseña: opción [7].'
     }
 }
@@ -610,13 +612,13 @@ function Accion-ReiniciarBd {
     return $false
 }
 
-# Ejecuta un script de shell dentro del contenedor de MySQL. Se pasa como archivo
+# Ejecuta un script de shell dentro del contenedor de PostgreSQL. Se pasa como archivo
 # para no depender de cómo PowerShell 5.1 entrega las comillas a los programas.
-function Ejecutar-EnMysql([string]$Script) {
+function Ejecutar-EnBd([string]$Script) {
     $temporal = Join-Path $env:TEMP 'ayni-tarea.sh'
     [System.IO.File]::WriteAllText($temporal, ($Script -replace "`r`n", "`n"), (New-Object System.Text.UTF8Encoding $false))
-    Compose cp $temporal mysql:/tmp/ayni-tarea.sh
-    Compose exec -T mysql sh /tmp/ayni-tarea.sh
+    Compose cp $temporal bd:/tmp/ayni-tarea.sh
+    Compose exec -T bd sh /tmp/ayni-tarea.sh
     $codigo = $LASTEXITCODE
     Remove-Item -LiteralPath $temporal -ErrorAction SilentlyContinue
     $global:LASTEXITCODE = $codigo
@@ -628,10 +630,10 @@ function Accion-Respaldo {
     New-Item -ItemType Directory -Force -Path $carpeta | Out-Null
     $nombre = "ayni_$(Get-Date -Format 'yyyy-MM-dd_HHmmss').sql"
     Escribir-Paso "Creando respaldo $nombre"
-    Ejecutar-EnMysql 'mysqldump -uroot -p$MYSQL_ROOT_PASSWORD --single-transaction --routines --triggers --default-character-set=utf8mb4 $MYSQL_DATABASE > /tmp/respaldo.sql 2>/dev/null'
+    Ejecutar-EnBd 'pg_dump -U $POSTGRES_USER --no-owner $POSTGRES_DB > /tmp/respaldo.sql'
     if ($LASTEXITCODE -ne 0) { Escribir-Error 'No se pudo crear el respaldo.'; return $null }
     $destino = Join-Path $carpeta $nombre
-    Compose cp mysql:/tmp/respaldo.sql $destino
+    Compose cp bd:/tmp/respaldo.sql $destino
     Escribir-Ok "Respaldo guardado en respaldos\$nombre"
     return $destino
 }
@@ -653,15 +655,12 @@ function Accion-Restaurar {
     Escribir-Aviso "Los datos actuales se reemplazarán por los de $($archivo.Name)."
     if (-not (Confirmar '  ¿Continuar?')) { Escribir-Info 'Cancelado.'; return $false }
 
-    Compose cp $archivo.FullName mysql:/tmp/restaurar.sql
-    Ejecutar-EnMysql @'
+    Compose cp $archivo.FullName bd:/tmp/restaurar.sql
+    Ejecutar-EnBd @'
 set -e
-mysql -uroot -p$MYSQL_ROOT_PASSWORD 2>/dev/null <<SQL
-DROP DATABASE IF EXISTS $MYSQL_DATABASE;
-CREATE DATABASE $MYSQL_DATABASE CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-GRANT ALL PRIVILEGES ON $MYSQL_DATABASE.* TO '$MYSQL_USER'@'%';
-SQL
-mysql -uroot -p$MYSQL_ROOT_PASSWORD $MYSQL_DATABASE < /tmp/restaurar.sql 2>/dev/null
+dropdb -U $POSTGRES_USER --maintenance-db=postgres --if-exists --force $POSTGRES_DB
+createdb -U $POSTGRES_USER --maintenance-db=postgres $POSTGRES_DB
+psql -qU $POSTGRES_USER -v ON_ERROR_STOP=1 $POSTGRES_DB < /tmp/restaurar.sql > /dev/null
 '@
     if ($LASTEXITCODE -eq 0) { Escribir-Ok 'Respaldo restaurado'; return $true }
     Escribir-Error 'No se pudo restaurar el respaldo.'
@@ -671,12 +670,17 @@ mysql -uroot -p$MYSQL_ROOT_PASSWORD $MYSQL_DATABASE < /tmp/restaurar.sql 2>/dev/
 # ---------------------------------------------------------------- pruebas
 
 function Resumen-Junit([string]$Ruta) {
-    if (-not (Test-Path -LiteralPath $Ruta)) { return $null }
-    [xml]$x = Get-Content -LiteralPath $Ruta -Raw -Encoding UTF8
-    $casos = @($x.SelectNodes('//testcase'))
-    $fallidas = @($x.SelectNodes('//testcase[failure or error]')).Count
-    $omitidas = @($x.SelectNodes('//testcase[skipped]')).Count
-    return [pscustomobject]@{ Total = $casos.Count; Fallidas = $fallidas; Omitidas = $omitidas }
+    # Admite comodines: los microservicios dejan un archivo cada uno
+    $archivos = @(Get-ChildItem -Path $Ruta -ErrorAction SilentlyContinue)
+    if (-not $archivos) { return $null }
+    $casos = 0; $fallidas = 0; $omitidas = 0
+    foreach ($a in $archivos) {
+        [xml]$x = Get-Content -LiteralPath $a.FullName -Raw -Encoding UTF8
+        $casos += @($x.SelectNodes('//testcase')).Count
+        $fallidas += @($x.SelectNodes('//testcase[failure or error]')).Count
+        $omitidas += @($x.SelectNodes('//testcase[skipped]')).Count
+    }
+    return [pscustomobject]@{ Total = $casos; Fallidas = $fallidas; Omitidas = $omitidas }
 }
 
 function Accion-Pruebas {
@@ -687,7 +691,7 @@ function Accion-Pruebas {
     # Se prueba el código actual: si algo cambió, se reconstruye antes
     Escribir-Paso 'Preparando AYNI para las pruebas'
     Compose build app
-    Compose up -d mysql app phpmyadmin mailpit
+    Compose up -d bd ia archivos app adminer mailpit
     if (-not (Esperar-Api)) { Escribir-Error 'AYNI no respondió.'; return $false }
 
     $actual = Join-Path $script:Raiz 'reportes\actual'
@@ -696,6 +700,7 @@ function Accion-Pruebas {
 
     $suites = @(
         @{ Nombre = 'Backend (API, validaciones, plataforma PHP 8.1)'; Servicio = 'pruebas-backend'; Junit = 'backend.xml' },
+        @{ Nombre = 'Microservicios (IA, archivos y suscripciones)'; Servicio = 'pruebas-servicios'; Junit = 'servicio-*.xml' },
         @{ Nombre = 'Frontend (componentes y formularios)'; Servicio = 'pruebas-frontend'; Junit = 'frontend.xml' },
         @{ Nombre = 'Punta a punta en navegador (PC y celular)'; Servicio = 'pruebas-e2e'; Junit = 'e2e.xml' }
     )
@@ -812,7 +817,7 @@ function Mostrar-Menu {
     Write-Host "        AYNI - Panel de control      v$script:Version"
     Write-Host '=============================================='
     Write-Host ' Estado: ' -NoNewline; Write-Host $estado -ForegroundColor $color
-    Write-Host " Web: http://localhost:$($p.AYNI_PUERTO_WEB)   phpMyAdmin: http://localhost:$($p.AYNI_PUERTO_PMA)"
+    Write-Host " Web: http://localhost:$($p.AYNI_PUERTO_WEB)   Adminer: http://localhost:$($p.AYNI_PUERTO_ADMINER)"
     Write-Host '----------------------------------------------'
     Write-Host ' PRIMERA VEZ' -ForegroundColor Cyan
     Write-Host '  [1]  Instalar lo necesario (Docker, dependencias y BD)'
@@ -825,7 +830,7 @@ function Mostrar-Menu {
     Write-Host '  [7]  Ver credenciales (Bloc de notas)'
     Write-Host '  [8]  Abrir los manuales (usuario e instalación)'
     Write-Host ' REVISIÓN' -ForegroundColor Cyan
-    Write-Host '  [9]  Abrir phpMyAdmin (ver la base de datos)'
+    Write-Host '  [9]  Abrir Adminer (ver la base de datos)'
     Write-Host '  [10] Ejecutar TODAS las pruebas + abrir reporte'
     Write-Host '  [11] Ver estado de los servicios'
     Write-Host '  [12] Ver registros (logs) en vivo'
@@ -848,7 +853,7 @@ function Ejecutar-Accion([string]$Opcion) {
         { $_ -in '6', 'abrir' } { Accion-AbrirWeb; return $true }
         { $_ -in '7', 'credenciales' } { Accion-Credenciales; return $true }
         { $_ -in '8', 'manual' } { Accion-Manual; return $true }
-        { $_ -in '9', 'phpmyadmin' } { Accion-PhpMyAdmin; return $true }
+        { $_ -in '9', 'adminer' } { Accion-Adminer; return $true }
         { $_ -in '10', 'pruebas' } { return (Accion-Pruebas) }
         { $_ -in '11', 'estado' } { Accion-Estado; return $true }
         { $_ -in '12', 'logs' } { Accion-Logs; return $true }

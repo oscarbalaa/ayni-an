@@ -1,0 +1,18 @@
+{$AYNI_DOMINIO} {
+	encode gzip
+	header Strict-Transport-Security "max-age=31536000"
+	request_body {
+		max_size 12MB
+	}
+
+	# Administrador de la base de datos para el docente: una contraseña aquí y otra en PostgreSQL
+	handle_path /bd/* {
+		basic_auth {
+			{$BD_USUARIO} {$BD_HASH}
+		}
+		reverse_proxy adminer:8080
+	}
+	redir /bd /bd/
+
+	reverse_proxy app:80
+}

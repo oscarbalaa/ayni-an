@@ -5,13 +5,15 @@
 | `diagrama-er.md` | Diagrama entidad-relación por grupos de tablas (Mermaid; GitHub y VS Code lo muestran como imagen) |
 | `diccionario.md` | Diccionario de datos: cada tabla con sus campos, tipos, claves, valores por defecto, descripciones y restricciones |
 | `ayni_esquema.sql` | Script de creación de todas las tablas (sin datos) |
-| `ayni_con_datos_demo.sql` | Script con tablas y datos de demostración, para importar en phpMyAdmin |
+| `ayni_con_datos_demo.sql` | Script con tablas y datos de demostración, para importar con `psql` |
+| `ayni_esquema_postgresql.sql` | Versión de la Unidad I convertida desde MySQL (histórica) |
+| `ayni_con_datos_demo_postgresql.sql` | Igual, con datos (histórica) |
 
-Los cuatro archivos se generan con `scripts/equipo/exportar-bd.ps1` a partir de la base real, así nunca quedan desactualizados respecto del código.
+Los archivos se generan con `scripts/equipo/exportar-bd.ps1` a partir de la base real de PostgreSQL 18, así nunca quedan desactualizados respecto del código.
 
 ## Cómo está hecha
 
-- **Fuente oficial:** las migraciones de Laravel en `backend/database/migrations`. Son el script v1 del grupo, pasado de PostgreSQL a MySQL con las decisiones del Módulo 0.
+- **Fuente oficial:** las migraciones de Laravel en `backend/database/migrations`. Desde la Unidad II corren solo sobre PostgreSQL.
 - **Datos por defecto:**
   - catálogos (`CatalogosSeeder`);
   - colegio de demostración con personas ficticias (`DemostracionSeeder`). Sus fechas se calculan a partir del día en que se instala, así siempre hay un bimestre en curso.
@@ -23,16 +25,14 @@ Los cuatro archivos se generan con `scripts/equipo/exportar-bd.ps1` a partir de 
   - una sola alerta activa por estudiante y bimestre;
   - estados válidos, fechas coherentes, etc.
 
-## Cambios respecto del script v1 (PostgreSQL)
+## Cambios de la Unidad I (MySQL) a las Unidades II y III (PostgreSQL)
 
-| Script v1 | MySQL / AYNI |
+| MySQL | PostgreSQL 18 |
 |---|---|
-| `GENERATED ALWAYS AS IDENTITY` | `BIGINT UNSIGNED AUTO_INCREMENT` |
-| `TIMESTAMPTZ` | `TIMESTAMP` en hora de Lima (UTC−5) |
-| `JSONB` | `JSON` |
-| Índices únicos parciales (`WHERE estado = 'EN_CURSO'`, `WHERE es_principal`, `WHERE activo`) | Columna calculada (`IF(..., 1, NULL)`) + índice único |
-| `rol`: ADMIN, DOCENTE, ESTUDIANTE | Igual; el coordinador es un docente con registro en `coordinacion` (D1) |
-| `grado.nivel` con INICIAL | Solo PRIMARIA y SECUNDARIA (D6) |
-| `evaluacion.orden` (máximo 8) y `peso` decimal | Sin límite de evaluaciones; `peso` entero relativo 1-10 |
-| — | **Tablas nuevas:** `auditoria`, `recuperacion_password`, `captcha_desafio`, `institucion`, `escala_literal`, `coordinacion`, `archivo`, `evaluacion_material`, `entrega`, `alerta_administrativa`, `notificacion` |
-| — | **Columnas nuevas:** bloqueo y contraseña temporal en `usuario`; fecha de cierre y estado en `subperiodo`; motivo en `matricula`; estado en `sesion_clase`; publicación en `calificacion_periodo`; `requiere_entrega` en `evaluacion` (M9: un examen en clase no pide archivo) |
+| `BIGINT UNSIGNED AUTO_INCREMENT` | `bigint` con secuencia (`bigserial`) |
+| `TIMESTAMP` sin zona | `timestamp`, con la conexión fijada en `America/Lima` |
+| Columna calculada con índice único | Índice único parcial (`WHERE activo`) |
+| Comparación sin tildes por la intercalación | Intercalación ICU propia |
+| Una base para un colegio | Un esquema por colegio en la versión Cloud (`c_<código>`) y el esquema `plataforma` |
+| — | **Tablas nuevas:** `llamada_direccion` (llamadas a Dirección) y `uso_prediccion` (consumo de IA del plan) |
+| — | **Columnas nuevas en `institucion`:** dirección, teléfono, correo, misión, idioma y logo |

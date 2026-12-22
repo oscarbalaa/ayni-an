@@ -1,0 +1,6 @@
+$ docker image ls
+REPOSITORY:TAG                                          IMAGE ID       SIZE
+ayni-app:local                                          883f85b14fbd   891MB
+ayni-archivos:local                                     7391021ca953   269MB
+ayni-ia:local                                           6cc8f2cde266   202MB
+ayni-suscripciones:local                                7bee1cb0f078   223MB

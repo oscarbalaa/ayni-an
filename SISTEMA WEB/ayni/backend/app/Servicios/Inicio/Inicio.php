@@ -34,7 +34,8 @@ class Inicio
     public function admin(Usuario $usuario): array
     {
         [$periodo, $bimestre] = $this->calendario();
-        $this->administrativas->sincronizar();
+        // listar() también las pone al día: va antes de contarlas
+        $administrativas = $this->administrativas->listar(['estado' => 'ABIERTA'])['datos'];
         $abiertas = DB::table('alerta_administrativa')->where('estado', 'ABIERTA');
 
         return $this->saludo($usuario, $periodo, $bimestre) + [
@@ -45,7 +46,7 @@ class Inicio
                 'alertas_estudiantiles' => DB::table('alerta_estudiantil')->whereIn('estado', ['NUEVA', 'EN_SEGUIMIENTO'])->count(),
                 'alertas_administrativas' => (clone $abiertas)->count(),
             ],
-            'atencion' => collect($this->administrativas->listar(['estado' => 'ABIERTA'])['datos'])->take(5)
+            'atencion' => collect($administrativas)->take(5)
                 ->map(fn ($a) => array_intersect_key($a, array_flip(['id', 'tipo', 'severidad', 'titulo', 'detalle', 'enlace'])))->values()->all(),
             'avance' => $periodo && $bimestre ? $this->avance($periodo->id, $bimestre) : null,
         ];
@@ -107,7 +108,7 @@ class Inicio
             ->join('matricula as m', 'm.id', '=', 'al.matricula_id')->join('estudiante as e', 'e.id', '=', 'm.estudiante_id')->join('persona as pe', 'pe.id', '=', 'e.persona_id')
             ->join('aula as a', 'a.id', '=', 'm.aula_id')->join('grado as g', 'g.id', '=', 'a.grado_id')->join('seccion as s', 's.id', '=', 'a.seccion_id')
             ->where('al.responsable_docente_id', $docente)->whereIn('al.estado', ['NUEVA', 'EN_SEGUIMIENTO'])
-            ->orderByRaw("FIELD(p.nivel_riesgo, 'ALTO', 'MEDIO', 'BAJO')")->limit(5)
+            ->orderByRaw("array_position(ARRAY['ALTO', 'MEDIO', 'BAJO'], p.nivel_riesgo::text)")->limit(5)
             ->get(['al.id', 'al.estado', 'p.nivel_riesgo', 'pe.nombres', 'pe.apellidos', 'g.numero', 'g.nivel', 's.nombre as seccion']);
         foreach ($alertas as $a) {
             $tareas[] = [

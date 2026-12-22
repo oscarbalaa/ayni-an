@@ -49,11 +49,11 @@ class Alertas
 
         $base = $this->consulta($aulas)->when($mias, fn ($q) => $q->where('al.responsable_docente_id', $docente));
         $conteo = (clone $base)->selectRaw("
-            SUM(al.estado IN ('NUEVA', 'EN_SEGUIMIENTO')) as abiertas,
-            SUM(al.estado = 'NUEVA') as nuevas,
-            SUM(al.estado = 'EN_SEGUIMIENTO') as en_seguimiento,
-            SUM(al.estado IN ('NUEVA', 'EN_SEGUIMIENTO') AND NOT EXISTS (SELECT 1 FROM intervencion i WHERE i.alerta_id = al.id)) as sin_intervencion,
-            SUM(al.estado IN ('CERRADA', 'DESCARTADA')) as cerradas")->first();
+            COUNT(*) FILTER (WHERE al.estado IN ('NUEVA', 'EN_SEGUIMIENTO')) as abiertas,
+            COUNT(*) FILTER (WHERE al.estado = 'NUEVA') as nuevas,
+            COUNT(*) FILTER (WHERE al.estado = 'EN_SEGUIMIENTO') as en_seguimiento,
+            COUNT(*) FILTER (WHERE al.estado IN ('NUEVA', 'EN_SEGUIMIENTO') AND NOT EXISTS (SELECT 1 FROM intervencion i WHERE i.alerta_id = al.id)) as sin_intervencion,
+            COUNT(*) FILTER (WHERE al.estado IN ('CERRADA', 'DESCARTADA')) as cerradas")->first();
 
         $estado = $f['estado'] ?? 'abiertas';
         $q = $base
@@ -69,7 +69,7 @@ class Alertas
                 ->orWhere(DB::raw("CONCAT(pe.apellidos, ' ', pe.nombres)"), 'like', $like));
         }
 
-        $pagina = $q->orderByRaw("al.estado IN ('CERRADA', 'DESCARTADA')")->orderByRaw("FIELD(p.nivel_riesgo, 'ALTO', 'MEDIO', 'BAJO')")
+        $pagina = $q->orderByRaw("al.estado IN ('CERRADA', 'DESCARTADA')")->orderByRaw("array_position(ARRAY['ALTO', 'MEDIO', 'BAJO'], p.nivel_riesgo::text)")
             ->orderByDesc('p.probabilidad')->orderBy('al.fecha_creacion')->orderBy('al.id')
             ->paginate(self::POR_PAGINA, [
                 'al.id', 'al.estado', 'al.fecha_creacion', 'al.matricula_id', 'al.responsable_docente_id', 'p.id as prediccion_id', 'p.nivel_riesgo', 'p.probabilidad',

@@ -2,9 +2,18 @@
 
 return [
 
-    'version' => '0.4.0',
+    'version' => '1.0.0',
 
-    'colegio' => env('AYNI_COLEGIO', 'IEP El Señor es mi Pastor'),
+    // web: un colegio, sin planes. cloud: varios colegios, cada uno en su esquema y con su plan
+    'modo' => env('AYNI_MODO', 'web'),
+
+    // Microservicios. Sin dirección, AYNI trabaja solo: riesgo por reglas y archivos en la carpeta local
+    'servicios' => [
+        'ia' => env('AYNI_URL_IA', ''),
+        'archivos' => env('AYNI_URL_ARCHIVOS', ''),
+        'suscripciones' => env('AYNI_URL_SUSCRIPCIONES', ''),
+    ],
+    'clave_interna' => env('AYNI_CLAVE_INTERNA', ''),
 
     'seguridad' => [
         // RN-15: intentos fallidos antes del bloqueo
@@ -24,7 +33,7 @@ return [
 
     'archivos' => [
         // RN-26: tope de 10 MB (o el límite menor del hosting)
-        'max_mb' => 10,
+        'max_mb' => (int) env('AYNI_ARCHIVO_MAX_MB', 10),
         'material' => ['pdf', 'docx', 'pptx', 'xlsx', 'jpg', 'jpeg', 'png'],
     ],
 

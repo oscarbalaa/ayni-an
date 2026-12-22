@@ -77,10 +77,10 @@ class AlertasAdministrativas
         $q = DB::table('alerta_administrativa')
             ->when($estado !== 'todas', fn ($q) => $q->where('estado', $estado))
             ->when($f['tipo'] ?? null, fn ($q, $t) => $q->where('tipo', $t));
-        $conteo = DB::table('alerta_administrativa')->selectRaw("SUM(estado = 'ABIERTA') as abiertas, SUM(estado = 'RESUELTA') as resueltas")->first();
+        $conteo = DB::table('alerta_administrativa')->selectRaw("COUNT(*) FILTER (WHERE estado = 'ABIERTA') as abiertas, COUNT(*) FILTER (WHERE estado = 'RESUELTA') as resueltas")->first();
 
         return [
-            'datos' => $q->orderByRaw("estado = 'RESUELTA'")->orderByRaw("FIELD(severidad, 'CRITICO', 'ATENCION', 'PENDIENTE')")->orderByDesc('created_at')->orderByDesc('id')
+            'datos' => $q->orderByRaw("estado = 'RESUELTA'")->orderByRaw("array_position(ARRAY['CRITICO', 'ATENCION', 'PENDIENTE'], severidad::text)")->orderByDesc('created_at')->orderByDesc('id')
                 ->limit(100)->get()->map(fn ($a) => [
                     'id' => $a->id,
                     'tipo' => $a->tipo,
@@ -136,12 +136,9 @@ class AlertasAdministrativas
 
     private function sinAsistencia(): array
     {
-        $resumen = $this->asistencia->resumenAdmin(null);
-        if (! $resumen['bimestre']) {
-            return [];
-        }
+        $pendientes = $this->asistencia->clasesSinRegistrar();
 
-        return collect($resumen['sin_registro'])->map(fn ($d) => $this->alerta('DOCENTE_SIN_ASISTENCIA', "sin-asistencia:{$d['docente_id']}:{$resumen['bimestre']['id']}", $d['total'] >= 3 ? 'CRITICO' : 'ATENCION', $d['total'] === 1 ? '1 clase sin registrar asistencia' : "{$d['total']} clases sin registrar asistencia", "{$d['docente']} · ".self::lista(array_column($d['cursos'], 'nombre')), 'docente', $d['docente_id']))->all();
+        return collect($pendientes['docentes'])->map(fn ($d) => $this->alerta('DOCENTE_SIN_ASISTENCIA', "sin-asistencia:{$d['docente_id']}:{$pendientes['bimestre_id']}", $d['total'] >= 3 ? 'CRITICO' : 'ATENCION', $d['total'] === 1 ? '1 clase sin registrar asistencia' : "{$d['total']} clases sin registrar asistencia", "{$d['docente']} · ".self::lista(array_column($d['cursos'], 'nombre')), 'docente', $d['docente_id']))->all();
     }
 
     /** Cursos cuyo docente está inactivo o de licencia */

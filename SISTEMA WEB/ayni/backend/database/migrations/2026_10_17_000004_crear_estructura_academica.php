@@ -11,14 +11,13 @@ return new class extends Migracion
         Schema::create('periodo_academico', function (Blueprint $t) {
             $t->comment('Año escolar');
             $t->id();
-            $t->string('nombre', 60)->unique()->comment('Ej. 2026');
+            $t->string('nombre', 60)->collation(self::SIN_TILDES)->unique()->comment('Ej. 2026');
             $t->date('fecha_inicio');
             $t->date('fecha_fin');
             $t->string('estado', 15)->default('PLANIFICADO')->comment('PLANIFICADO, EN_CURSO o CERRADO');
-            $t->unsignedTinyInteger('en_curso_unico')->storedAs("IF(estado = 'EN_CURSO', 1, NULL)")->nullable()->comment('Calculada: garantiza un solo periodo en curso');
             $this->fechas($t);
-            $t->unique('en_curso_unico', 'ux_periodo_en_curso');
         });
+        $this->unicoSi('periodo_academico', 'ux_periodo_en_curso', '(true)', "estado = 'EN_CURSO'");
         $this->check('periodo_academico', 'ck_periodo_estado', "estado IN ({$this->valores(['PLANIFICADO', 'EN_CURSO', 'CERRADO'])})");
         $this->check('periodo_academico', 'ck_periodo_fechas', 'fecha_fin > fecha_inicio');
 
@@ -27,7 +26,7 @@ return new class extends Migracion
             $t->id();
             $t->foreignId('periodo_id')->constrained('periodo_academico')->cascadeOnDelete();
             $t->unsignedTinyInteger('numero')->comment('1 a 4');
-            $t->string('nombre', 40)->comment('Ej. III Bimestre');
+            $t->string('nombre', 40)->collation(self::SIN_TILDES)->comment('Ej. III Bimestre');
             $t->date('fecha_inicio');
             $t->date('fecha_fin');
             $t->date('fecha_cierre_notas')->comment('Al llegar esta fecha el bimestre se cierra solo');
@@ -45,7 +44,7 @@ return new class extends Migracion
             $t->id();
             $t->string('nivel', 15)->comment('PRIMARIA o SECUNDARIA');
             $t->unsignedTinyInteger('numero');
-            $t->string('nombre', 40)->comment('Ej. Tercero');
+            $t->string('nombre', 40)->collation(self::SIN_TILDES)->comment('Ej. Tercero');
             $t->unsignedTinyInteger('orden');
             $t->unique(['nivel', 'numero'], 'ux_grado_nivel_numero');
         });
@@ -55,7 +54,7 @@ return new class extends Migracion
         Schema::create('seccion', function (Blueprint $t) {
             $t->comment('Secciones: "Única" o letras A, B, C…');
             $t->id();
-            $t->string('nombre', 10)->unique();
+            $t->string('nombre', 10)->collation(self::SIN_TILDES)->unique();
         });
 
         Schema::create('aula', function (Blueprint $t) {
@@ -112,8 +111,8 @@ return new class extends Migracion
         Schema::create('asignatura', function (Blueprint $t) {
             $t->comment('Asignaturas o cursos');
             $t->id();
-            $t->string('codigo', 20)->nullable()->unique();
-            $t->string('nombre', 100);
+            $t->string('codigo', 20)->collation(self::SIN_TILDES)->nullable()->unique();
+            $t->string('nombre', 100)->collation(self::SIN_TILDES);
             $t->unsignedSmallInteger('horas_semanales')->nullable();
             $t->string('estado', 10)->default('ACTIVO');
         });

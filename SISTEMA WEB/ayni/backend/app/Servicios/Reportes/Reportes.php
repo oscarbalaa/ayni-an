@@ -51,7 +51,7 @@ class Reportes
             ->keyBy(fn ($c) => "{$c->curso_aula_id}-{$c->subperiodo_id}");
         $asistencia = DB::table('asistencia as a')->join('sesion_clase as s', 's.id', '=', 'a.sesion_clase_id')
             ->where('a.matricula_id', $m->id)->where('s.estado', 'DEFINITIVO')
-            ->groupBy('s.subperiodo_id')->selectRaw("s.subperiodo_id, COUNT(*) as clases, SUM(a.estado = 'F') as faltas")->get()->keyBy('subperiodo_id');
+            ->groupBy('s.subperiodo_id')->selectRaw("s.subperiodo_id, COUNT(*) as clases, COUNT(*) FILTER (WHERE a.estado = 'F') as faltas")->get()->keyBy('subperiodo_id');
         $escala = Calificaciones::escala();
         $aula = PerfilUsuario::nombreAula($m->numero, $m->nivel, $m->seccion);
 
@@ -141,7 +141,7 @@ class Reportes
         $conteo = DB::table('asistencia as a')->join('sesion_clase as s', 's.id', '=', 'a.sesion_clase_id')
             ->where('s.subperiodo_id', $bimestre->id)->where('s.estado', 'DEFINITIVO')->whereIn('a.matricula_id', $alumnos->pluck('id'))
             ->groupBy('a.matricula_id')
-            ->selectRaw("a.matricula_id, COUNT(*) as clases, SUM(a.estado = 'P') as p, SUM(a.estado = 'F') as f, SUM(a.estado = 'T') as t, SUM(a.estado = 'J') as j")
+            ->selectRaw("a.matricula_id, COUNT(*) as clases, COUNT(*) FILTER (WHERE a.estado = 'P') as p, COUNT(*) FILTER (WHERE a.estado = 'F') as f, COUNT(*) FILTER (WHERE a.estado = 'T') as t, COUNT(*) FILTER (WHERE a.estado = 'J') as j")
             ->get()->keyBy('matricula_id');
 
         $filas = [['Código', 'Estudiante', 'Clases', 'Presentes', 'Faltas', 'Tardanzas', 'Justificadas', '% asistencia']];
@@ -164,7 +164,7 @@ class Reportes
             ->get(['matricula_id', 'curso_aula_id', 'promedio'])->keyBy(fn ($n) => "{$n->matricula_id}-{$n->curso_aula_id}");
         $asistencia = DB::table('asistencia as a')->join('sesion_clase as s', 's.id', '=', 'a.sesion_clase_id')
             ->where('s.subperiodo_id', $bimestre->id)->where('s.estado', 'DEFINITIVO')->whereIn('a.matricula_id', $alumnos->pluck('id'))
-            ->groupBy('a.matricula_id')->selectRaw("a.matricula_id, COUNT(*) as clases, SUM(a.estado = 'F') as faltas")->get()->keyBy('matricula_id');
+            ->groupBy('a.matricula_id')->selectRaw("a.matricula_id, COUNT(*) as clases, COUNT(*) FILTER (WHERE a.estado = 'F') as faltas")->get()->keyBy('matricula_id');
 
         $filas = [array_merge(['Código', 'Estudiante'], $cursos->values()->all(), ['Promedio general', '% asistencia'])];
         foreach ($alumnos as $al) {

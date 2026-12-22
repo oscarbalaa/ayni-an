@@ -9,12 +9,12 @@ it('responde 200 y confirma la conexión a la base de datos', function () {
         ->assertJsonPath('aplicacion', 'AYNI')
         ->assertJsonPath('base_de_datos.conectada', true)
         ->assertJsonPath('zona_horaria', 'America/Lima')
-        ->assertJsonStructure(['version', 'colegio', 'hora_servidor']);
+        ->assertJsonStructure(['version', 'modo', 'hora_servidor']);
 });
 
 it('informa el motor de base de datos fuera de producción', function () {
     $this->getJson('/api/v1/health')
-        ->assertJsonPath('base_de_datos.motor', fn ($motor) => in_array($motor, ['MySQL', 'MariaDB']))
+        ->assertJsonPath('base_de_datos.motor', 'PostgreSQL')
         ->assertJsonStructure(['php', 'laravel', 'entorno']);
 });
 

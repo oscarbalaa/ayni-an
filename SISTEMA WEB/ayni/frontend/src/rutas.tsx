@@ -3,13 +3,19 @@ import type { RouteObject } from 'react-router'
 import { Cargando } from '@/components/ui/estados'
 import { EXTRAS, ROLES, type Rol } from '@/layout/roles'
 import {
+  Activar,
   Actividades,
   Alertas,
   Asistencia,
   AsistenciaAdmin,
+  Ayuda,
   Calificaciones,
   CambiarContrasena,
+  Comprar,
+  Condiciones,
+  Configuracion,
   Docentes,
+  EspacioEliminado,
   EstadoSistema,
   Estructura,
   Estudiantes,
@@ -25,23 +31,32 @@ import {
   MisNotas,
   Notas,
   Notificaciones,
+  Pago,
   PanelRiesgo,
+  Pedido,
   Perfil,
+  PlanCloud,
   Recuperar,
+  Registro,
   Reportes,
   Restablecer,
   SelectorIngreso,
+  Solicitud,
   Usuarios,
   VistaPrevia,
 } from '@/paginas/diferidas'
 import PaginaError from '@/paginas/errores/PaginaError'
 import Landing from '@/paginas/publicas/Landing'
+import { SoloCloud } from '@/paginas/nube/SoloCloud'
 
 const cargar = (elemento: ReactNode) => <Suspense fallback={<Cargando />}>{elemento}</Suspense>
 
 /** La pantalla de cada ruta del menú; lo que no corresponde al rol es 404 */
 const pantalla = (rol: Rol, ruta: string): ReactNode => {
   if (ruta === 'perfil') return <Perfil rol={rol} />
+  if (ruta === 'ayuda') return <Ayuda rol={rol} />
+  if (rol === 'admin' && ruta === 'configuracion') return <Configuracion />
+  if (rol === 'admin' && ruta === 'plan') return <PlanCloud />
   if (ruta === 'diseno') return <VistaPrevia rol={rol} />
   if (ruta === 'ficha') return rol === 'estudiante' ? <PaginaError codigo={404} /> : <Ficha360 rol={rol} />
   if (rol === 'docente' && ruta === 'estudiantes') return <MisEstudiantes />
@@ -92,6 +107,15 @@ export const rutas: RouteObject[] = [
   { path: '/recuperar/administracion', element: cargar(<Recuperar rol="admin" />) },
   { path: '/restablecer', element: cargar(<Restablecer />) },
   { path: '/cambiar-contrasena', element: cargar(<CambiarContrasena />) },
+  // Versión Cloud: en la versión web la API responde 404 a estas pantallas
+  { path: '/explorar', element: <SoloCloud>{cargar(<Registro />)}</SoloCloud> },
+  { path: '/comprar/:plan', element: <SoloCloud>{cargar(<Comprar />)}</SoloCloud> },
+  { path: '/pago/:clave', element: <SoloCloud>{cargar(<Pago />)}</SoloCloud> },
+  { path: '/pedido/:clave', element: <SoloCloud>{cargar(<Pedido />)}</SoloCloud> },
+  { path: '/activar', element: <SoloCloud>{cargar(<Activar />)}</SoloCloud> },
+  { path: '/contacto', element: <SoloCloud>{cargar(<Solicitud />)}</SoloCloud> },
+  { path: '/condiciones', element: cargar(<Condiciones />) },
+  { path: '/espacio-eliminado', element: cargar(<EspacioEliminado />) },
   rutasDeRol('estudiante'),
   rutasDeRol('docente'),
   rutasDeRol('admin'),

@@ -27,7 +27,7 @@ jobs:
           sed -i "s|^AYNI_SECRETO_E2E=.*|AYNI_SECRETO_E2E=$(head -c 20 /dev/urandom | od -An -tx1 | tr -d ' \n')|" .env
 
       - name: Revisar el panel de Linux (ShellCheck)
-        run: docker run --rm -v "$PWD:/w" koalaman/shellcheck:stable -S warning /w/scripts/ayni.sh "/w/1. INICIO/AYNI.sh"
+        run: docker run --rm -v "$PWD:/w" koalaman/shellcheck:stable -S warning /w/scripts/ayni.sh "/w/1. INICIO/AYNI.sh" /w/despliegue/gcp/desplegar.sh /w/despliegue/gcp/gke.sh /w/despliegue/aws/desplegar.sh /w/despliegue/vps/instalar.sh /w/despliegue/vps/respaldar.sh /w/despliegue/k8s/local.sh /w/despliegue/observabilidad/gcp.sh
 
       - name: Matriz de trazabilidad (cada requisito con sus pruebas)
         run: node scripts/pruebas/trazabilidad.mjs --revisar
@@ -35,11 +35,14 @@ jobs:
       - name: Construir y encender AYNI
         run: |
           docker compose build app
-          docker compose up -d --wait mysql app mailpit
+          docker compose up -d --wait bd ia archivos app mailpit
           docker compose exec -T -w /var/www/ayni/backend -u www-data app php artisan ayni:preparar-bd
 
       - name: Pruebas del backend
         run: docker compose --profile pruebas run --rm pruebas-backend
+
+      - name: Pruebas de los microservicios
+        run: docker compose --profile pruebas run --rm pruebas-servicios
 
       - name: Pruebas del frontend
         run: docker compose --profile pruebas run --rm pruebas-frontend
@@ -54,36 +57,6 @@ jobs:
 
       - name: Respaldo y restauración desde el panel (RF-66)
         run: bash scripts/pruebas/respaldo.test.sh
-
-      - name: "Hosting simulado: armar la copia de grupo02 con publicar-hosting.ps1"
-        run: pwsh -NoProfile -File scripts/equipo/publicar-hosting.ps1 -SoloPreparar -BaseDeDatos -Credenciales docker/hosting/credenciales-simulacion.txt
-
-      - name: "Hosting simulado: Apache + PHP 8.1 + MariaDB 10.6 en /grupo02/"
-        run: |
-          sudo chmod -R a+rwX dist-hosting/grupo02/backend/storage dist-hosting/grupo02/backend/bootstrap/cache
-          # Igual que la prueba de humo del script: un secreto que vence en una hora
-          secreto="$(head -c 24 /dev/urandom | od -An -tx1 | tr -d ' \n')"
-          echo "AYNI_SECRETO_HUMO=$secreto" >> "$GITHUB_ENV"
-          printf 'AYNI_SECRETO_E2E=%s\nAYNI_SECRETO_E2E_HASTA=%s\n' "$secreto" "$(( $(date +%s) + 3600 ))" >> dist-hosting/grupo02/backend/.env
-          docker compose --profile hosting up -d --build --wait hosting-bd hosting-web
-
-      - name: "Prueba de humo contra el hosting simulado (solo lectura)"
-        run: docker compose --profile pruebas run --rm --no-deps -e AYNI_URL=http://hosting-web/grupo02/ -e AYNI_SECRETO_E2E="$AYNI_SECRETO_HUMO" pruebas-e2e sh -c 'npm ci --no-audit --no-fund && npx playwright test -c playwright.humo.config.ts'
-
-      - name: "Descargar la copia del FTP en una carpeta nueva e instalar con el panel"
-        run: |
-          docker compose --profile hosting down
-          # El panel pide 8 GB libres: se borran herramientas del servidor de la CI que AYNI no usa
-          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/share/swift
-          df -h . | tail -1
-          bash scripts/pruebas/instalar-copia.test.sh
-
-      - name: Mostrar el detalle de las pruebas punta a punta que fallaron
-        if: failure()
-        run: |
-          for f in $(find e2e/test-results -name error-context.md 2>/dev/null); do echo "::group::$f"; cat "$f"; echo "::endgroup::"; done
-          docker compose logs --tail 80 app || true
-          tail -n 60 backend/storage/logs/*.log 2>/dev/null || true
 
       - name: Guardar reportes
         if: always()

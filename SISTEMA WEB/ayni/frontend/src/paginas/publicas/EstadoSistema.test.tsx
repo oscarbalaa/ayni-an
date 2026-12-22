@@ -7,7 +7,7 @@ const saludOk = {
   estado: 'ok',
   aplicacion: 'AYNI',
   version: '0.1.0',
-  colegio: 'IEP El Señor es mi Pastor',
+  modo: 'web',
   hora_servidor: '2026-10-16T15:30:00-05:00',
   zona_horaria: 'America/Lima',
   base_de_datos: { conectada: true, motor: 'MySQL', version: '8.4.6' },
@@ -22,7 +22,7 @@ describe('página de estado del sistema', () => {
 
     expect(await screen.findByTestId('indicador-Base de datos')).toHaveTextContent('MySQL 8.4.6')
     expect(screen.getByTestId('indicador-API')).toHaveTextContent('AYNI 0.1.0')
-    expect(screen.getByTestId('indicador-Colegio')).toHaveTextContent('IEP El Señor es mi Pastor')
+    expect(screen.getByTestId('indicador-Versión')).toHaveTextContent('Web tradicional')
     expect(screen.getByTestId('indicador-PHP')).toHaveTextContent('8.1.34')
   })
 

@@ -1,0 +1,375 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "AYNI · Servicio de archivos",
+    "description": "Guarda y entrega archivos en una carpeta (VPS) o en Amazon S3 (Cloud). Los permisos los revisa antes el servicio académico.",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/salud": {
+      "get": {
+        "tags": [
+          "operación"
+        ],
+        "summary": "Estado del servicio",
+        "operationId": "salud_salud_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/metricas": {
+      "get": {
+        "tags": [
+          "operación"
+        ],
+        "summary": "Métricas en formato Prometheus",
+        "operationId": "metricas_metricas_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/archivos/{colegio}/{clave}": {
+      "put": {
+        "tags": [
+          "archivos"
+        ],
+        "summary": "Guardar un archivo",
+        "operationId": "guardar_v1_archivos__colegio___clave__put",
+        "parameters": [
+          {
+            "name": "colegio",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Colegio"
+            }
+          },
+          {
+            "name": "clave",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Clave"
+            }
+          },
+          {
+            "name": "x-ayni-clave",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "X-Ayni-Clave"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "archivos"
+        ],
+        "summary": "Descargar un archivo",
+        "operationId": "leer_v1_archivos__colegio___clave__get",
+        "parameters": [
+          {
+            "name": "colegio",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Colegio"
+            }
+          },
+          {
+            "name": "clave",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Clave"
+            }
+          },
+          {
+            "name": "x-ayni-clave",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "X-Ayni-Clave"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "archivos"
+        ],
+        "summary": "Borrar un archivo",
+        "operationId": "borrar_v1_archivos__colegio___clave__delete",
+        "parameters": [
+          {
+            "name": "colegio",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Colegio"
+            }
+          },
+          {
+            "name": "clave",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Clave"
+            }
+          },
+          {
+            "name": "x-ayni-clave",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "X-Ayni-Clave"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/uso/{colegio}": {
+      "get": {
+        "tags": [
+          "archivos"
+        ],
+        "summary": "Espacio usado por un colegio",
+        "operationId": "uso_v1_uso__colegio__get",
+        "parameters": [
+          {
+            "name": "colegio",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Colegio"
+            }
+          },
+          {
+            "name": "x-ayni-clave",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "X-Ayni-Clave"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/colegios/{colegio}": {
+      "delete": {
+        "tags": [
+          "archivos"
+        ],
+        "summary": "Borrar todos los archivos de un colegio",
+        "operationId": "borrar_colegio_v1_colegios__colegio__delete",
+        "parameters": [
+          {
+            "name": "colegio",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Colegio"
+            }
+          },
+          {
+            "name": "x-ayni-clave",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "X-Ayni-Clave"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      }
+    }
+  }
+}

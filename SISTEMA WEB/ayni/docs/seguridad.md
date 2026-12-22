@@ -14,7 +14,7 @@ El hosting del curso usa **PHP 8.1.34**, y Laravel 11 y 12 exigen PHP 8.2 o supe
 - **Archivos internos:** el `.htaccess` de la raíz manda todo a `backend/public`. El código, `.env`, `vendor/`, `storage/`, `1. INICIO/` y la documentación no se pueden abrir desde el navegador. Las pruebas E2E lo verifican.
 - **Cabeceras:** `X-Content-Type-Options`, `X-Frame-Options` y `Referrer-Policy`. Apache no revela su versión.
 - **Errores:** los de la API no muestran detalles técnicos fuera de modo depuración.
-- **Puertos locales:** la BD, phpMyAdmin y la bandeja de correos solo escuchan en `127.0.0.1`. La web se abre a la red local para probarla desde un celular.
+- **Puertos locales:** la BD, Adminer y la bandeja de correos solo escuchan en `127.0.0.1`. La web se abre a la red local para probarla desde un celular.
 - **Credenciales:** `CREDENCIALES_PRIVADAS.txt` y `.env` no se suben a GitHub ni al FTP.
 
 ## Acceso (Módulo 4)

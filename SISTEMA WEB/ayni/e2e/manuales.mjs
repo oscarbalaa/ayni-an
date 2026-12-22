@@ -148,6 +148,8 @@ const MODULOS = [
   'usuario-08-incidencias-y-notificaciones.md',
   'usuario-09-alertas-y-riesgo.md',
   'usuario-10-inicio-y-reportes.md',
+  'usuario-11-configuracion-del-colegio.md',
+  'usuario-12-version-cloud.md',
 ]
 
 const ROLES = `| Rol | Qué hace en AYNI | Dónde está |
@@ -215,7 +217,7 @@ function manualUsuario() {
 function manualInstalacion() {
   // La publicación en el hosting es solo del equipo: no va en el manual que se entrega
   return secciones('instalacion.md')
-    .filter((s) => !s.titulo.startsWith('Publicar en el hosting'))
+    .filter((s) => !/^(Publicar|Monitoreo)/.test(s.titulo))
     .map((s) => ({ ...s, cuerpo: s.cuerpo.replace(/^\| (Publicar:|.*CREDENCIALES_PRIVADAS).*\n/gm, '') }))
     .map(
       (s) =>

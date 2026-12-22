@@ -41,7 +41,7 @@ class Usuarios
 
         if ($termino = trim($filtros['buscar'] ?? '')) {
             $like = '%'.addcslashes($termino, '%_\\').'%';
-            // utf8mb4_unicode_ci no distingue tildes ni mayúsculas
+            // La columna usa la colación es_ci: no distingue tildes ni mayúsculas
             $consulta->where(fn ($q) => $q
                 ->where('u.username', 'like', $like)
                 ->orWhere(DB::raw("CONCAT(p.nombres, ' ', p.apellidos)"), 'like', $like)

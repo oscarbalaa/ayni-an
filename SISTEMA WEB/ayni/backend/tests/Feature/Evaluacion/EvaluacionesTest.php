@@ -59,7 +59,7 @@ describe('crear y listar (RF-38)', function () {
         $id = nuevaEvaluacion()->assertCreated()->assertJsonPath('mensaje', 'Evaluación creada.')->json('id');
 
         expect(DB::table('evaluacion')->find($id))
-            ->titulo->toBe('Práctica 7 · Inecuaciones')->peso->toBe(2)->requiere_entrega->toBe(1)
+            ->titulo->toBe('Práctica 7 · Inecuaciones')->peso->toBe(2)->requiere_entrega->toBeTrue()
             ->indicaciones->toBe("Resuelve los ejercicios 1 al 12.\n\nIncluye el procedimiento.")
             ->and(DB::table('auditoria')->where('accion', 'CREAR')->where('entidad', 'evaluacion')->exists())->toBeTrue();
 

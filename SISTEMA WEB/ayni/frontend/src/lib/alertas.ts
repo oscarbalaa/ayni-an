@@ -117,6 +117,10 @@ export type Panel = {
   ambito: string | null
   es_coordinador: boolean
   modelo?: string | null
+  /** El modelo de IA respondió; si no, se usaron las reglas */
+  con_ia?: boolean
+  /** Cloud: predicciones que quedan en el ciclo; null sin límite */
+  predicciones_libres?: number | null
   actualizado?: string | null
   kpis?: {
     ALTO: number

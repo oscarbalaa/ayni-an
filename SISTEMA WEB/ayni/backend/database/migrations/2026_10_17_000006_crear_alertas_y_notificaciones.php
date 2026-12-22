@@ -17,10 +17,9 @@ return new class extends Migracion
             $t->json('metricas')->nullable();
             $t->timestamp('fecha_entrenamiento')->nullable();
             $t->boolean('activo')->default(false);
-            $t->unsignedTinyInteger('activo_unico')->storedAs('IF(activo, 1, NULL)')->nullable()->comment('Calculada: un solo modelo activo');
             $t->unique(['nombre', 'version'], 'ux_modelo_version');
-            $t->unique('activo_unico', 'ux_modelo_activo');
         });
+        $this->unicoSi('modelo_ml', 'ux_modelo_activo', '(true)', 'activo');
 
         Schema::create('prediccion_riesgo', function (Blueprint $t) {
             $t->comment('Nivel de riesgo calculado para un estudiante en un bimestre');
@@ -70,10 +69,9 @@ return new class extends Migracion
             $t->string('justificacion_cambio', 400)->nullable();
             $t->timestamp('fecha_creacion')->useCurrent();
             $t->timestamp('fecha_cierre')->nullable();
-            $t->unsignedTinyInteger('activa_unica')->storedAs("IF(estado IN ('NUEVA', 'EN_SEGUIMIENTO'), 1, NULL)")->nullable()->comment('Calculada: una alerta activa por estudiante y bimestre');
-            $t->unique(['matricula_id', 'subperiodo_id', 'activa_unica'], 'ux_alerta_activa');
             $t->index(['responsable_docente_id', 'estado'], 'ix_alerta_responsable');
         });
+        $this->unicoSi('alerta_estudiantil', 'ux_alerta_activa', 'matricula_id, subperiodo_id', "estado IN ('NUEVA', 'EN_SEGUIMIENTO')");
         $this->check('alerta_estudiantil', 'ck_alerta_estado', "estado IN ({$this->valores(['NUEVA', 'EN_SEGUIMIENTO', 'CERRADA', 'DESCARTADA'])})");
         $this->check('alerta_estudiantil', 'ck_alerta_cierre', 'fecha_cierre IS NULL OR fecha_cierre >= fecha_creacion');
 
@@ -112,11 +110,10 @@ return new class extends Migracion
             $t->unsignedBigInteger('entidad_id')->nullable();
             $t->string('clave', 120)->comment('Evita duplicar la misma alerta abierta');
             $t->string('estado', 10)->default('ABIERTA')->comment('ABIERTA o RESUELTA');
-            $t->unsignedTinyInteger('abierta_unica')->storedAs("IF(estado = 'ABIERTA', 1, NULL)")->nullable();
             $t->timestamp('resuelta_en')->nullable();
             $this->fechas($t);
-            $t->unique(['clave', 'abierta_unica'], 'ux_alerta_admin_abierta');
         });
+        $this->unicoSi('alerta_administrativa', 'ux_alerta_admin_abierta', 'clave', "estado = 'ABIERTA'");
         $this->check('alerta_administrativa', 'ck_alerta_admin_tipo', "tipo IN ({$this->valores(['USUARIO_BLOQUEADO', 'ESTUDIANTE_SIN_MATRICULA', 'DOCENTE_SIN_ASISTENCIA', 'CURSO_SIN_DOCENTE', 'AULA_SIN_TUTOR', 'NOTAS_PENDIENTES_CIERRE'])})");
         $this->check('alerta_administrativa', 'ck_alerta_admin_severidad', "severidad IN ('CRITICO', 'ATENCION', 'PENDIENTE')");
         $this->check('alerta_administrativa', 'ck_alerta_admin_estado', "estado IN ('ABIERTA', 'RESUELTA')");

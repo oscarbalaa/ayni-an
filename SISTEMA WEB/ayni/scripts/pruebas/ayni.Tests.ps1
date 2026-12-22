@@ -116,7 +116,7 @@ Describe 'Credenciales' {
         $original = $script:Inicio
         $script:Inicio = Join-Path $env:TEMP "ayni-inicio-$([guid]::NewGuid())"
         New-Item -ItemType Directory -Path $script:Inicio | Out-Null
-        Mock Puertos { @{ AYNI_PUERTO_WEB = 5199; AYNI_PUERTO_PMA = 8099; AYNI_PUERTO_CORREO = 8098; AYNI_PUERTO_BD = 3399 } }
+        Mock Puertos { @{ AYNI_PUERTO_WEB = 5199; AYNI_PUERTO_ADMINER = 8099; AYNI_PUERTO_CORREO = 8098; AYNI_PUERTO_BD = 3399 } }
         try {
             Actualizar-Credenciales
             $texto = Get-Content -LiteralPath (Join-Path $script:Inicio 'CREDENCIALES.txt') -Raw -Encoding UTF8

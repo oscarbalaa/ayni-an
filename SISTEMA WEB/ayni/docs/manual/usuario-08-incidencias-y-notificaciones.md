@@ -61,6 +61,19 @@ Una incidencia no se edita ni se elimina: si te equivocaste, registra otra que l
 
 ![Historial de un estudiante](capturas/pc/47-admin-incidencias.png)
 
+## 4. Llamadas a Dirección
+
+![Llamadas a Dirección](capturas/pc/54-admin-llamadas.png)
+
+En **Incidencias → Llamadas a Dirección** se registra cada vez que un estudiante fue llamado a la Dirección.
+
+1. Busca y elige al estudiante.
+2. Indica la fecha y el motivo (10 a 300 caracteres).
+3. Marca **Se citó al apoderado** si corresponde y, si hubo, escribe el acuerdo.
+4. Pulsa **Guardar llamada**. El tutor recibe un aviso.
+
+La columna **En el año** muestra cuántas lleva cada estudiante. Un docente solo registra y ve las de sus estudiantes. La IA usa la cantidad y la fecha; **nunca lee el motivo**.
+
 ## Problemas frecuentes
 
 | Problema | Solución |

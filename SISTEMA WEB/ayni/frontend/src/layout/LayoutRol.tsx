@@ -1,10 +1,15 @@
-import { CalendarDays, ChevronDown, Clock, LogOut, Menu, UserRound, X } from 'lucide-react'
+import { CalendarDays, ChevronDown, CircleHelp, Clock, LogOut, Menu, UserRound, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
+import { LogoColegio } from '@/components/LogoColegio'
 import { useAvisos } from '@/components/ui/avisos-contexto'
 import { Cargando } from '@/components/ui/estados'
 import { useCalendarioActual } from '@/lib/calendario'
 import { ProveedorDatos } from '@/lib/datos'
+import { useInicio, type InicioAdmin } from '@/lib/inicio'
+import { useT } from '@/lib/idioma'
+import { useMiPlan } from '@/lib/plan'
+import { usePortal } from '@/lib/portal'
 import type { Usuario } from '@/lib/sesion'
 import { useSesion } from '@/lib/sesion-contexto'
 import { cn } from '@/lib/utils'
@@ -30,6 +35,9 @@ export default function LayoutRol({ rol }: { rol: Rol }) {
 
 function Estructura({ rol, usuario }: { rol: Rol; usuario: Usuario }) {
   const config = ROLES[rol]
+  const t = useT()
+  const portal = usePortal()
+  const menu = config.menu.filter((i) => !i.soloCloud || portal.modo === 'cloud')
   const [menuAbierto, setMenuAbierto] = useState(false)
   useEffect(() => {
     if (!menuAbierto) return
@@ -60,11 +68,26 @@ function Estructura({ rol, usuario }: { rol: Rol; usuario: Usuario }) {
         </button>
         <Link to={config.base} className="flex items-center gap-3">
           <img src={config.logo} alt="Ayni" width={88} height={42} className="h-9 w-auto" />
-          <span className="hidden border-l border-borde pl-3 font-bold text-texto-suave sm:inline">
-            {config.etiqueta}
-          </span>
+          {portal.nombre ? (
+            <span className="hidden min-w-0 items-center gap-2.5 border-l border-borde pl-3 font-bold md:flex">
+              <LogoColegio portal={portal} />
+              <span className="max-w-72 truncate" data-testid="nombre-colegio">
+                {portal.nombre}
+              </span>
+            </span>
+          ) : (
+            <span className="hidden border-l border-borde pl-3 font-bold text-texto-suave sm:inline">
+              {t(config.etiqueta)}
+            </span>
+          )}
         </Link>
         <div className="ml-auto flex items-center gap-1 sm:gap-3">
+          {rol === 'admin' && (
+            <span className="hidden rounded-lg border border-borde px-2.5 py-1 text-sm font-bold text-primario-oscuro sm:inline">
+              {portal.modo === 'cloud' ? 'Cloud' : 'Web tradicional'}
+            </span>
+          )}
+          {rol === 'admin' && portal.modo === 'cloud' && <EstadoPlan />}
           <Campana base={config.base} />
           <MenuUsuario rol={rol} usuario={usuario} />
         </div>
@@ -96,8 +119,11 @@ function Estructura({ rol, usuario }: { rol: Rol; usuario: Usuario }) {
           </div>
           <nav className="flex-1 overflow-y-auto p-3">
             <ul className="flex flex-col gap-1">
-              {config.menu.map((item) => (
-                <li key={item.ruta}>
+              {menu.map((item, i) => (
+                <li
+                  key={item.ruta}
+                  className={cn(item.aparte && !menu[i - 1]?.aparte && 'mt-2 border-t border-borde pt-3')}
+                >
                   <NavLink
                     to={item.ruta ? `${config.base}/${item.ruta}` : config.base}
                     end={!item.ruta}
@@ -112,13 +138,21 @@ function Estructura({ rol, usuario }: { rol: Rol; usuario: Usuario }) {
                     }
                   >
                     <item.icono className="size-5 shrink-0" aria-hidden />
-                    {item.texto}
+                    {t(item.texto)}
+                    {rol === 'admin' && item.ruta === 'alertas' && <CuentaAlertas />}
                   </NavLink>
                 </li>
               ))}
             </ul>
           </nav>
           <PeriodoActual />
+          <NavLink
+            to={`${config.base}/ayuda`}
+            onClick={() => setMenuAbierto(false)}
+            className="flex items-center gap-3 px-4 pb-4 text-texto-suave hover:text-texto hover:underline"
+          >
+            <CircleHelp className="size-6" aria-hidden /> {t('Ayuda y manual')}
+          </NavLink>
         </aside>
 
         <main id="contenido" tabIndex={-1} className="min-w-0 flex-1 px-4 py-6 outline-none sm:px-6 lg:px-8 lg:py-8">
@@ -127,6 +161,35 @@ function Estructura({ rol, usuario }: { rol: Rol; usuario: Usuario }) {
         </main>
       </div>
     </div>
+  )
+}
+
+/** Alertas de estudiantes abiertas (mismos datos del inicio, ya en caché) */
+function CuentaAlertas() {
+  const { data } = useInicio<InicioAdmin>('admin')
+  const n = data?.kpis?.alertas_estudiantiles
+  return n ? (
+    <span className="ml-auto rounded-full bg-maiz/30 px-2 text-sm font-bold text-aviso" aria-label={`${n} abiertas`}>
+      {n}
+    </span>
+  ) : null
+}
+
+function EstadoPlan() {
+  const { data } = useMiPlan()
+  const s = data?.suscripcion
+  if (!s || (s.estado === 'ACTIVO' && s.plan.plan !== 'gratis')) return null
+  const vencido = s.estado === 'VENCIDO'
+  return (
+    <Link
+      to="/admin/plan"
+      className={cn(
+        'hidden rounded-full px-3 py-1 text-sm font-bold sm:inline',
+        vencido ? 'bg-maiz/30 text-aviso' : 'bg-exito/10 text-exito',
+      )}
+    >
+      {vencido ? 'Plan vencido' : 'Exploración gratis'}
+    </Link>
   )
 }
 
@@ -162,12 +225,15 @@ function AvisoCierre() {
 }
 
 function PeriodoActual() {
+  const t = useT()
   const { data } = useCalendarioActual()
   return (
     <div className="flex items-center gap-3 border-t border-borde p-4 text-sm" data-testid="periodo-actual">
       <CalendarDays className="size-6 text-texto-suave" aria-hidden />
       <div>
-        <p className="text-texto-suave">Periodo {data?.periodo?.nombre ?? '—'}</p>
+        <p className="text-texto-suave">
+          {t('Periodo')} {data?.periodo?.nombre ?? '—'}
+        </p>
         <p className="font-bold">{data?.bimestre?.nombre ?? 'Sin bimestre activo'}</p>
       </div>
     </div>
@@ -180,6 +246,7 @@ function MenuUsuario({ rol, usuario }: { rol: Rol; usuario: Usuario }) {
   const avisos = useAvisos()
   const sesion = useSesion()
   const navegar = useNavigate()
+  const t = useT()
   const base = ROLES[rol].base
 
   const salir = async () => {
@@ -221,7 +288,7 @@ function MenuUsuario({ rol, usuario }: { rol: Rol; usuario: Usuario }) {
           <span className="block font-bold" data-testid="nombre-usuario">
             {usuario.nombre}
           </span>
-          <span className="block text-sm text-texto-suave">{usuario.detalle ?? ROLES[rol].etiqueta}</span>
+          <span className="block text-sm text-texto-suave">{usuario.detalle ?? t(ROLES[rol].etiqueta)}</span>
         </span>
         <ChevronDown className="size-4 text-texto-suave" aria-hidden />
       </button>
@@ -236,7 +303,7 @@ function MenuUsuario({ rol, usuario }: { rol: Rol; usuario: Usuario }) {
             className="flex items-center gap-2 rounded-lg px-3 py-2.5 hover:bg-fondo"
             onClick={() => setAbierto(false)}
           >
-            <UserRound className="size-5" aria-hidden /> Mi perfil
+            <UserRound className="size-5" aria-hidden /> {t('Mi perfil')}
           </Link>
           <button
             role="menuitem"
@@ -244,7 +311,7 @@ function MenuUsuario({ rol, usuario }: { rol: Rol; usuario: Usuario }) {
             className="flex w-full cursor-pointer items-center gap-2 rounded-lg px-3 py-2.5 text-left hover:bg-fondo"
             onClick={salir}
           >
-            <LogOut className="size-5" aria-hidden /> Cerrar sesión
+            <LogOut className="size-5" aria-hidden /> {t('Cerrar sesión')}
           </button>
         </div>
       )}

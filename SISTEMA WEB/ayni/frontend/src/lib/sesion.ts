@@ -53,6 +53,19 @@ export const token = {
   vencido: (ahora = Date.now()) => ahora - Number(leer(CLAVE_ACTIVIDAD) ?? 0) > INACTIVIDAD_MS,
 }
 
+const CLAVE_COLEGIO = 'ayni.colegio'
+const CODIGO = /^[a-z0-9]+(-[a-z0-9]+)*$/
+
+/** Cloud: código del colegio elegido en este navegador. Al cambiarlo se cierra la sesión del anterior */
+export const colegio = {
+  valido: (v: string) => v.length <= 40 && CODIGO.test(v),
+  leer: () => leer(CLAVE_COLEGIO),
+  guardar: (codigo: string | null) => {
+    if (codigo !== leer(CLAVE_COLEGIO)) token.borrar()
+    escribir(CLAVE_COLEGIO, codigo)
+  },
+}
+
 /** Usuario recordado en la pantalla de ingreso ("Recordarme") */
 export const recordado = {
   leer: (rol: Rol) => leer(`ayni.recordar.${rol}`) ?? '',

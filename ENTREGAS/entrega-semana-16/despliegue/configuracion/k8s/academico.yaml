@@ -1,0 +1,52 @@
+apiVersion: v1
+kind: ConfigMap
+metadata: { name: academico }
+data:
+  APP_NAME: "AYNI"
+  APP_ENV: "production"
+  APP_DEBUG: "false"
+  APP_URL: "http://localhost:8088"
+  LOG_CHANNEL: "stderr"
+  LOG_LEVEL: "info"
+  AYNI_MODO: "cloud"
+  AYNI_URL_IA: "http://ia:8080"
+  AYNI_URL_ARCHIVOS: "http://archivos:8080"
+  AYNI_URL_SUSCRIPCIONES: "http://suscripciones:8080"
+  DB_CONNECTION: "pgsql"
+  DB_HOST: "bd"
+  DB_PORT: "5432"
+  DB_DATABASE: "ayni"
+  DB_USERNAME: "ayni"
+  DB_SCHEMA: "public"
+  MAIL_MAILER: "log"
+---
+apiVersion: v1
+kind: Service
+metadata: { name: academico }
+spec:
+  type: LoadBalancer
+  selector: { app: academico }
+  ports: [{ port: 80 }]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: academico }
+spec:
+  replicas: 2
+  strategy: { rollingUpdate: { maxUnavailable: 0, maxSurge: 1 } }
+  selector: { matchLabels: { app: academico } }
+  template:
+    metadata: { labels: { app: academico } }
+    spec:
+      containers:
+        - name: academico
+          image: ayni-academico:local
+          envFrom: [{ configMapRef: { name: academico } }]
+          env:
+            - { name: APP_KEY, valueFrom: { secretKeyRef: { name: ayni, key: APP_KEY } } }
+            - { name: DB_PASSWORD, valueFrom: { secretKeyRef: { name: ayni, key: DB_PASSWORD } } }
+            - { name: AYNI_CLAVE_INTERNA, valueFrom: { secretKeyRef: { name: ayni, key: AYNI_CLAVE_INTERNA } } }
+          ports: [{ containerPort: 80 }]
+          readinessProbe: { httpGet: { path: /api/v1/health, port: 80 }, periodSeconds: 5 }
+          livenessProbe: { tcpSocket: { port: 80 }, periodSeconds: 20 }
+          resources: { requests: { cpu: 250m, memory: 256Mi }, limits: { memory: 512Mi } }

@@ -68,6 +68,42 @@ export const useEstudiantesIncidencia = (rol: RolIncidencias, buscar: string) =>
     placeholderData: keepPreviousData,
   })
 
+export type Llamada = {
+  id: number
+  fecha: string
+  motivo: string
+  cita_apoderado: boolean
+  acuerdo: string | null
+  estudiante: { matricula_id: number; nombre: string; codigo: string }
+  aula: string
+  en_el_anio: number
+  registrado_por: string
+}
+
+export const useLlamadas = (rol: RolIncidencias, f: { buscar: string; pagina: number }) =>
+  useQuery({
+    queryKey: ['llamadas', rol, f],
+    queryFn: () =>
+      pedir<{ datos: Llamada[]; pagina: number; por_pagina: number; total: number }>(`/${rol}/llamadas${consulta(f)}`),
+    placeholderData: keepPreviousData,
+  })
+
+export type NuevaLlamada = {
+  matricula_id: number
+  fecha: string
+  motivo: string
+  cita_apoderado: boolean
+  acuerdo: string | null
+}
+
+export function useRegistrarLlamada(rol: RolIncidencias) {
+  const cliente = useQueryClient()
+  return useMutation({
+    mutationFn: (d: NuevaLlamada) => enviar<{ mensaje: string; id: number }>(`/${rol}/llamadas`, d),
+    onSuccess: () => cliente.invalidateQueries({ queryKey: ['llamadas', rol] }),
+  })
+}
+
 export type NuevaIncidencia = {
   matricula_id: number
   tipo_incidencia_id: number

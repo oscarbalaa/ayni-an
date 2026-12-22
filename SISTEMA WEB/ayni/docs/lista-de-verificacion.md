@@ -26,7 +26,7 @@ Cuentas: las de `1. INICIO/CREDENCIALES.txt` (`cmedina` / `Ayni#2026`, `41234567
 
 ## 3. Administración (`cmedina`)
 
-- [ ] **Inicio**: los números coinciden con phpMyAdmin (ver el manual, sección "Prueba tú mismo" de Inicio y reportes).
+- [ ] **Inicio**: los números coinciden con Adminer (ver el manual, sección "Prueba tú mismo" de Inicio y reportes).
 - [ ] **Estructura académica**: crear un aula con cursos y horario; un cruce de horario del mismo docente se rechaza (RN-05).
 - [ ] **Estudiantes → Importar Excel**: la plantilla se descarga; un archivo con una fila errónea explica el error por fila e importa solo las válidas.
 - [ ] **Matrículas**: no deja matricular dos veces al mismo estudiante en el periodo ni pasar la capacidad del aula (RN-04).

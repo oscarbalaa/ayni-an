@@ -12,6 +12,7 @@ export const REGLAS = {
   codigoEstudiante: /^E-\d{4}-\d{3}$/,
   dni: /^\d{8}$/,
   usuarioAdmin: /^[A-Za-z][A-Za-z0-9._]{3,29}$/,
+  accesoAdmin: /^([A-Za-z][A-Za-z0-9._]{3,29}|[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,})$/,
   correo: /^[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}$/,
   celular: /^9\d{8}$/,
   nombre: /^[\p{L}' -]+$/u,
@@ -21,7 +22,10 @@ export const REGLAS = {
 export const filtros = {
   codigoEstudiante: (v: string) => v.toUpperCase().replace(/[^A-Z0-9-]/g, ''),
   dni: (v: string) => v.replace(/\D/g, ''),
+  /** Nombre de usuario; en Cloud el administrador ingresa con su correo */
   usuarioAdmin: (v: string) => v.replace(/[^A-Za-z0-9._]/g, ''),
+  accesoAdmin: (v: string) => v.replace(/[^A-Za-z0-9._%+@-]/g, ''),
+  codigoColegio: (v: string) => v.toLowerCase().replace(/[^a-z0-9-]/g, ''),
   captcha: (v: string) => v.toUpperCase().replace(/[^A-Z0-9]/g, ''),
   celular: (v: string) => v.replace(/\D/g, ''),
   nombre: (v: string) => v.replace(/[^\p{L}' -]/gu, ''),
@@ -60,7 +64,7 @@ export const esquemasIngreso = {
       .string()
       .min(1, 'Ingresa tu usuario.')
       .regex(
-        REGLAS.usuarioAdmin,
+        REGLAS.accesoAdmin,
         'El usuario tiene de 4 a 30 caracteres, empieza con letra y solo usa letras, números, punto o guion bajo.',
       ),
     contrasena,
@@ -79,7 +83,7 @@ const MENSAJE_USUARIO: Record<Rol, [RegExp, string, string]> = {
   ],
   docente: [REGLAS.dni, 'Ingresa tu DNI.', 'El DNI debe tener 8 dígitos.'],
   admin: [
-    REGLAS.usuarioAdmin,
+    REGLAS.accesoAdmin,
     'Ingresa tu usuario.',
     'El usuario tiene de 4 a 30 caracteres, empieza con letra y solo usa letras, números, punto o guion bajo.',
   ],
@@ -94,8 +98,8 @@ export const esquemaRecuperar = (rol: Rol) =>
 export type DatosRecuperar = z.infer<ReturnType<typeof esquemaRecuperar>>
 
 /** RN-16: requisitos de la contraseña según el rol (se muestran como lista) */
-export function requisitosContrasena(rol: Rol | null) {
-  const base = [{ texto: 'Al menos 8 caracteres', cumple: (v: string) => v.length >= 8 }]
+export function requisitosContrasena(rol: Rol | null, minimo = 8) {
+  const base = [{ texto: `Al menos ${minimo} caracteres`, cumple: (v: string) => v.length >= minimo }]
   if (!rol) return base
   if (rol === 'estudiante') {
     return [
@@ -114,6 +118,7 @@ export function requisitosContrasena(rol: Rol | null) {
 
 const MENSAJE_REQUISITO: Record<string, string> = {
   'Al menos 8 caracteres': 'La nueva contraseña debe tener al menos 8 caracteres.',
+  'Al menos 12 caracteres': 'La nueva contraseña debe tener al menos 12 caracteres.',
   'Al menos una letra': 'La nueva contraseña debe contener al menos una letra.',
   'Al menos un número': 'La nueva contraseña debe contener al menos un número.',
   'Una mayúscula y una minúscula': 'La nueva contraseña debe contener al menos una mayúscula y una minúscula.',
@@ -121,14 +126,14 @@ const MENSAJE_REQUISITO: Record<string, string> = {
 }
 
 /** Nueva contraseña con confirmación; sin rol solo se revisa el largo (el servidor revisa el resto) */
-export function esquemaNuevaContrasena(rol: Rol | null, usuario = '') {
+export function esquemaNuevaContrasena(rol: Rol | null, usuario = '', minimo = 8) {
   return z
     .object({
       contrasena: z
         .string()
         .max(64, 'La nueva contraseña no debe tener más de 64 caracteres.')
         .superRefine((v, ctx) => {
-          const falla = requisitosContrasena(rol).find((r) => !r.cumple(v))
+          const falla = requisitosContrasena(rol, minimo).find((r) => !r.cumple(v))
           if (falla) ctx.addIssue({ code: 'custom', message: MENSAJE_REQUISITO[falla.texto] })
           else if (usuario && v.toLowerCase() === usuario.toLowerCase())
             ctx.addIssue({ code: 'custom', message: 'La contraseña no puede ser igual a tu usuario.' })
@@ -664,3 +669,85 @@ export const esquemaJustificacion = z.object({
 })
 
 export type DatosJustificacion = z.input<typeof esquemaJustificacion>
+
+// --- Versión Cloud (Unidad 3) ---
+
+/** RN-16: el administrador de un colegio nuevo usa al menos 12 caracteres */
+export const esquemaActivar = esquemaNuevaContrasena('admin', '', 12)
+
+const texto = (min: number, max: number, mensaje: string) =>
+  z.string().transform(limpio).pipe(z.string().min(min, mensaje).max(max, mensaje))
+
+const correoCloud = z
+  .string()
+  .transform((v) => v.trim().toLowerCase())
+  .pipe(
+    z
+      .string()
+      .max(60, 'El correo no debe tener más de 60 caracteres.')
+      .regex(REGLAS.correo, 'El correo debe tener el formato usuario@dominio.com.'),
+  )
+const acepto = z.boolean().refine((v) => v, 'Debes aceptar las condiciones para continuar.')
+const NOMBRE_COMPLETO = 'Escribe el nombre completo del administrador (solo letras).'
+
+const contactoCloud = {
+  institucion: texto(3, 150, 'El nombre de la institución tiene de 3 a 150 caracteres.'),
+  administrador: texto(3, 100, NOMBRE_COMPLETO).pipe(z.string().regex(/^[\p{L}' .-]+$/u, NOMBRE_COMPLETO)),
+  correo: correoCloud,
+}
+
+export const esquemaRegistro = z.object({ ...contactoCloud, acepto })
+export type DatosRegistro = z.input<typeof esquemaRegistro>
+
+/** Al renovar, el colegio y su correo salen de la sesión */
+export const esquemaCompra = (renueva: boolean) =>
+  z
+    .object({
+      ...(renueva ? { institucion: z.string(), administrador: z.string(), correo: z.string() } : contactoCloud),
+      comprobante: z.enum(['FACTURA', 'BOLETA']),
+      ruc: z.string(),
+      acepto,
+    })
+    .refine((d) => d.comprobante === 'BOLETA' || /^(10|15|17|20)\d{9}$/.test(d.ruc), {
+      path: ['ruc'],
+      message: 'El RUC tiene 11 dígitos y empieza con 10, 15, 17 o 20.',
+    })
+export type DatosCompra = z.input<ReturnType<typeof esquemaCompra>>
+
+export const esquemaSolicitud = z.object({
+  institucion: contactoCloud.institucion,
+  nombre: texto(3, 120, 'Escribe tu nombre (3 a 120 caracteres).'),
+  correo: correoCloud,
+  mensaje: z.string().max(500, 'El mensaje no debe tener más de 500 caracteres.'),
+})
+export type DatosSolicitud = z.input<typeof esquemaSolicitud>
+
+/** Configuración institucional: lo que ve la comunidad en el portal */
+export const esquemaIdentidad = z.object({
+  nombre: texto(3, 150, 'El nombre tiene de 3 a 150 caracteres.'),
+  direccion: z.string().max(200, 'La dirección no debe tener más de 200 caracteres.'),
+  telefono: z.string().refine((v) => v === '' || /^\d{6,9}$/.test(v), 'El teléfono tiene de 6 a 9 dígitos.'),
+  correo: z
+    .string()
+    .trim()
+    .max(120, 'El correo no debe tener más de 120 caracteres.')
+    .refine((v) => v === '' || REGLAS.correo.test(v), 'El correo debe tener el formato usuario@dominio.com.'),
+  mision: z
+    .string()
+    .trim()
+    .refine((v) => v === '' || (v.length >= 10 && v.length <= 600), 'La misión tiene de 10 a 600 caracteres.'),
+  idioma: z.enum(['es', 'en', 'qu']),
+})
+export type DatosIdentidad = z.input<typeof esquemaIdentidad>
+
+export const esquemaLlamada = z.object({
+  matricula_id: z.string().min(1, 'Elige al estudiante.'),
+  fecha: z.string().min(1, 'Ingresa una fecha válida.'),
+  motivo: texto(10, 300, 'Describe el motivo en 10 a 300 caracteres.'),
+  cita_apoderado: z.boolean(),
+  acuerdo: z
+    .string()
+    .trim()
+    .refine((v) => v === '' || (v.length >= 5 && v.length <= 400), 'El acuerdo tiene de 5 a 400 caracteres.'),
+})
+export type DatosLlamada = z.input<typeof esquemaLlamada>

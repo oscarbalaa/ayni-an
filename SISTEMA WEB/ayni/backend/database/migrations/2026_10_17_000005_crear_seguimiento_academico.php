@@ -11,7 +11,7 @@ return new class extends Migracion
         Schema::create('tipo_evaluacion', function (Blueprint $t) {
             $t->comment('Tipos de evaluación configurables');
             $t->id();
-            $t->string('nombre', 40)->unique()->comment('Práctica, Proyecto, Examen, Semanal, Parcial…');
+            $t->string('nombre', 40)->collation(self::SIN_TILDES)->unique()->comment('Práctica, Proyecto, Examen, Semanal, Parcial…');
             $t->string('estado', 10)->default('ACTIVO');
         });
         $this->check('tipo_evaluacion', 'ck_tipo_evaluacion_estado', "estado IN ('ACTIVO', 'INACTIVO')");
@@ -134,7 +134,7 @@ return new class extends Migracion
         Schema::create('tipo_incidencia', function (Blueprint $t) {
             $t->comment('Tipos de incidencia');
             $t->id();
-            $t->string('nombre', 60)->unique();
+            $t->string('nombre', 60)->collation(self::SIN_TILDES)->unique();
             $t->string('descripcion', 250)->nullable();
         });
 

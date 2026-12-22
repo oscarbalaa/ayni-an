@@ -1,0 +1,23 @@
+groups:
+  - name: ayni
+    rules:
+      - alert: AyniNoResponde
+        expr: probe_success{job="academico"} == 0
+        for: 1m
+        labels: { gravedad: alta }
+        annotations: { resumen: "AYNI no responde en {{ $labels.instance }}" }
+      - alert: ServicioCaido
+        expr: up{job="servicios"} == 0
+        for: 1m
+        labels: { gravedad: alta }
+        annotations: { resumen: "El servicio {{ $labels.instance }} no responde" }
+      - alert: MuchosErrores
+        expr: sum by (servicio) (rate(ayni_peticiones_total{estado=~"5.."}[5m])) / sum by (servicio) (rate(ayni_peticiones_total[5m])) > 0.05
+        for: 5m
+        labels: { gravedad: media }
+        annotations: { resumen: "Más de 5 % de errores en {{ $labels.servicio }}" }
+      - alert: IaLenta
+        expr: histogram_quantile(0.95, sum by (le) (rate(ayni_duracion_segundos_bucket{servicio="ia"}[5m]))) > 1
+        for: 5m
+        labels: { gravedad: media }
+        annotations: { resumen: "El p95 del servicio de IA pasa de 1 segundo" }

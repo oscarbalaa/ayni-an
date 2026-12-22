@@ -16,11 +16,11 @@ class DocumentarBd extends Command
     private const OMITIR = ['migrations', 'personal_access_tokens'];
 
     private const GRUPOS = [
-        'Seguridad' => ['rol', 'usuario', 'auditoria', 'recuperacion_password', 'captcha_desafio'],
+        'Seguridad' => ['rol', 'usuario', 'auditoria', 'recuperacion_password', 'captcha_desafio', 'uso_prediccion'],
         'Personas' => ['persona', 'personal_administrativo', 'docente', 'estudiante', 'apoderado'],
         'Configuración' => ['institucion', 'escala_literal'],
         'Estructura académica' => ['periodo_academico', 'subperiodo', 'grado', 'seccion', 'aula', 'coordinacion', 'matricula', 'asignatura', 'curso_aula', 'horario'],
-        'Seguimiento académico' => ['tipo_evaluacion', 'archivo', 'evaluacion', 'evaluacion_material', 'entrega', 'nota_evaluacion', 'calificacion_periodo', 'sesion_clase', 'asistencia', 'tipo_incidencia', 'incidencia'],
+        'Seguimiento académico' => ['tipo_evaluacion', 'archivo', 'evaluacion', 'evaluacion_material', 'entrega', 'nota_evaluacion', 'calificacion_periodo', 'sesion_clase', 'asistencia', 'tipo_incidencia', 'incidencia', 'llamada_direccion'],
         'Riesgo, alertas y notificaciones' => ['modelo_ml', 'prediccion_riesgo', 'factor_riesgo', 'recomendacion', 'alerta_estudiantil', 'intervencion', 'historial_alerta', 'alerta_administrativa', 'notificacion'],
     ];
 
@@ -42,11 +42,34 @@ class DocumentarBd extends Command
 
     private function tablas(): Collection
     {
-        $esquema = DB::getDatabaseName();
-        $columnas = collect(DB::select('SELECT table_name AS tabla, column_name AS campo, column_type AS tipo, is_nullable AS nulo, column_key AS clave, column_default AS defecto, extra AS extra, column_comment AS comentario FROM information_schema.columns WHERE table_schema = ? ORDER BY table_name, ordinal_position', [$esquema]))->groupBy('tabla');
-        $fks = collect(DB::select('SELECT table_name AS tabla, column_name AS campo, referenced_table_name AS ref_tabla, referenced_column_name AS ref_campo FROM information_schema.key_column_usage WHERE table_schema = ? AND referenced_table_name IS NOT NULL', [$esquema]))->groupBy('tabla');
-        $checks = collect(DB::select('SELECT tc.table_name AS tabla, cc.constraint_name AS nombre, cc.check_clause AS condicion FROM information_schema.check_constraints cc JOIN information_schema.table_constraints tc ON tc.constraint_schema = cc.constraint_schema AND tc.constraint_name = cc.constraint_name WHERE cc.constraint_schema = ?', [$esquema]))->groupBy('tabla');
-        $comentarios = collect(DB::select('SELECT table_name AS tabla, table_comment AS comentario FROM information_schema.tables WHERE table_schema = ?', [$esquema]))->pluck('comentario', 'tabla');
+        $columnas = collect(DB::select(<<<'SQL'
+            SELECT c.relname AS tabla, a.attname AS campo, format_type(a.atttypid, a.atttypmod) AS tipo,
+                   CASE WHEN a.attnotnull THEN 'NO' ELSE 'YES' END AS nulo,
+                   CASE WHEN EXISTS (SELECT 1 FROM pg_index i WHERE i.indrelid = c.oid AND i.indisprimary AND a.attnum = ANY (i.indkey)) THEN 'PRI'
+                        WHEN EXISTS (SELECT 1 FROM pg_index i WHERE i.indrelid = c.oid AND i.indisunique AND i.indnkeyatts = 1 AND i.indkey[0] = a.attnum) THEN 'UNI'
+                        ELSE '' END AS clave,
+                   CASE WHEN a.attidentity <> '' OR a.attgenerated <> '' THEN NULL ELSE pg_get_expr(d.adbin, d.adrelid) END AS defecto,
+                   a.attgenerated <> '' AS calculada, col_description(c.oid, a.attnum) AS comentario
+            FROM pg_class c
+            JOIN pg_attribute a ON a.attrelid = c.oid AND a.attnum > 0 AND NOT a.attisdropped
+            LEFT JOIN pg_attrdef d ON d.adrelid = c.oid AND d.adnum = a.attnum
+            WHERE c.relkind = 'r' AND c.relnamespace = current_schema()::regnamespace
+            ORDER BY c.relname, a.attnum
+            SQL))->groupBy('tabla');
+        $fks = collect(DB::select(<<<'SQL'
+            SELECT c.conrelid::regclass::text AS tabla, a.attname AS campo, r.relname AS ref_tabla, ra.attname AS ref_campo
+            FROM pg_constraint c
+            CROSS JOIN LATERAL unnest(c.conkey, c.confkey) AS k(col, ref)
+            JOIN pg_attribute a ON a.attrelid = c.conrelid AND a.attnum = k.col
+            JOIN pg_class r ON r.oid = c.confrelid
+            JOIN pg_attribute ra ON ra.attrelid = c.confrelid AND ra.attnum = k.ref
+            WHERE c.contype = 'f' AND c.connamespace = current_schema()::regnamespace
+            SQL))->groupBy('tabla');
+        $checks = collect(DB::select(<<<'SQL'
+            SELECT conrelid::regclass::text AS tabla, conname AS nombre, pg_get_constraintdef(oid, true) AS condicion
+            FROM pg_constraint WHERE contype = 'c' AND connamespace = current_schema()::regnamespace
+            SQL))->groupBy('tabla');
+        $comentarios = collect(DB::select("SELECT relname AS tabla, obj_description(oid, 'pg_class') AS comentario FROM pg_class WHERE relkind = 'r' AND relnamespace = current_schema()::regnamespace"))->pluck('comentario', 'tabla');
 
         $orden = array_merge(...array_values(self::GRUPOS));
 
@@ -66,7 +89,7 @@ class DocumentarBd extends Command
     {
         $md = "# Diccionario de datos de AYNI\n\n";
         $md .= "Generado desde la base de datos con `php artisan ayni:documentar-bd`. **No editar a mano.**\n\n";
-        $md .= "{$tablas->count()} tablas · MySQL 8 / MariaDB 10.6+ · `utf8mb4`\n\n";
+        $md .= "{$tablas->count()} tablas · PostgreSQL 18 · `UTF8` · un esquema por colegio\n\n";
 
         foreach (self::GRUPOS as $grupo => $nombres) {
             $md .= "## {$grupo}\n\n";
@@ -87,8 +110,8 @@ class DocumentarBd extends Command
                         $fk = $t->fks[$c->campo];
                         $clave = trim($clave.' FK → '.$fk->ref_tabla);
                     }
-                    $descripcion = $c->comentario;
-                    if (preg_match('/(STORED|VIRTUAL) GENERATED/', (string) $c->extra) && ! str_starts_with($descripcion, 'Calculada')) {
+                    $descripcion = (string) $c->comentario;
+                    if ($c->calculada && ! str_starts_with($descripcion, 'Calculada')) {
                         $descripcion = trim($descripcion.' (columna calculada)');
                     }
                     $defecto = $c->defecto === null ? '' : '`'.str_replace('|', '\|', $c->defecto).'`';
@@ -107,11 +130,12 @@ class DocumentarBd extends Command
         return $md;
     }
 
+    /** Sin las conversiones de tipo y con "IN (…)" en vez de "= ANY (ARRAY[…])" */
     private function condicion(string $sql): string
     {
-        $sql = str_replace(['`', "\'", '_utf8mb4'], ['', "'", ''], $sql);
+        $sql = preg_replace('/::(character varying|\w+)(\(\d+\))?(\[\])?/', '', $sql);
 
-        return trim(preg_replace('/\s+/', ' ', $sql));
+        return preg_replace(['/\s+/', '/= ANY \(ARRAY\[(.*?)\]\)/', '/^CHECK \((.*)\)$/'], [' ', 'IN ($1)', '$1'], $sql);
     }
 
     private function diagrama(Collection $tablas): string

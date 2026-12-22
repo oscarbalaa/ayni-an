@@ -14,7 +14,8 @@ beforeEach(fn () => $this->seed(CatalogosSeeder::class));
 
 function rechaza(callable $accion, string $restriccion): void
 {
-    expect($accion)->toThrow(QueryException::class, $restriccion);
+    // En PostgreSQL el error anula la transacción de la prueba: se aísla con un punto de guardado
+    expect(fn () => DB::transaction($accion))->toThrow(QueryException::class, $restriccion);
 }
 
 describe('seguridad y personas', function () {
@@ -24,7 +25,7 @@ describe('seguridad y personas', function () {
 
     it('no repite el nombre de usuario', function () {
         Fabrica::usuario('ADMIN', ['username' => 'cmedina']);
-        rechaza(fn () => Fabrica::usuario('ADMIN', ['username' => 'cmedina']), 'Duplicate entry');
+        rechaza(fn () => Fabrica::usuario('ADMIN', ['username' => 'cmedina']), 'duplicate key');
     });
 
     it('no repite un documento de identidad', function () {
@@ -267,17 +268,33 @@ describe('alertas y configuración', function () {
 
 describe('configuración de la conexión', function () {
     it('trabaja en hora de Lima', function () {
-        expect(DB::selectOne('SELECT @@session.time_zone AS zona')->zona)->toBe('-05:00');
+        expect(DB::selectOne("SELECT current_setting('TimeZone') AS zona")->zona)->toBe('America/Lima');
     });
 
-    it('usa utf8mb4 en todas las tablas', function () {
-        $otras = DB::select("SELECT table_name FROM information_schema.tables WHERE table_schema = DATABASE() AND table_collation NOT LIKE 'utf8mb4%'");
+    it('usa PostgreSQL 18 en UTF-8', function () {
+        $bd = DB::selectOne("SELECT current_setting('server_version_num')::int AS version, current_setting('server_encoding') AS codificacion");
 
-        expect($otras)->toBe([]);
+        expect($bd->version)->toBeGreaterThanOrEqual(180000)->and($bd->codificacion)->toBe('UTF8');
+    });
+
+    it('busca sin distinguir mayúsculas ni tildes', function () {
+        Fabrica::persona(['nombres' => 'José', 'apellidos' => 'Muñoz Ramírez']);
+
+        expect(DB::table('persona')->where('apellidos', 'like', '%RAMIREZ%')->where('nombres', 'jose')->exists())->toBeTrue()
+            ->and(DB::table('persona')->where('apellidos', 'like', '%munoz%')->exists())->toBeFalse();
+    });
+
+    it('marca la fecha de modificación al actualizar', function () {
+        $id = Fabrica::persona();
+        DB::table('persona')->where('id', $id)->update(['updated_at' => '2026-01-01 08:00:00']);
+        expect(DB::table('persona')->where('id', $id)->value('updated_at'))->toStartWith('2026-01-01');
+
+        DB::table('persona')->where('id', $id)->update(['celular' => '987654321']);
+        expect(DB::table('persona')->where('id', $id)->value('updated_at'))->not->toStartWith('2026-01-01');
     });
 
     it('documenta cada tabla con un comentario', function () {
-        $sinComentario = collect(DB::select("SELECT table_name AS t FROM information_schema.tables WHERE table_schema = DATABASE() AND table_comment = '' AND table_name NOT IN ('migrations', 'personal_access_tokens')"))->pluck('t');
+        $sinComentario = collect(DB::select("SELECT relname AS t FROM pg_class WHERE relnamespace = current_schema()::regnamespace AND relkind = 'r' AND obj_description(oid) IS NULL AND relname NOT IN ('migrations', 'personal_access_tokens')"))->pluck('t');
 
         expect($sinComentario->all())->toBe([]);
     });

@@ -1,0 +1,17 @@
+global: { scrape_interval: 15s, evaluation_interval: 15s }
+rule_files: [reglas.yml]
+alerting:
+  alertmanagers: [{ static_configs: [{ targets: ["alertas:9093"] }] }]
+scrape_configs:
+  - job_name: servicios
+    metrics_path: /metricas
+    static_configs: [{ targets: ["ia:8080", "archivos:8080"] }]
+  # Desde fuera, como un usuario: la portada y el estado del servicio académico (que consulta la base)
+  - job_name: academico
+    metrics_path: /probe
+    params: { module: [http_2xx] }
+    static_configs: [{ targets: ["http://app/api/v1/health", "http://app/"] }]
+    relabel_configs:
+      - { source_labels: [__address__], target_label: __param_target }
+      - { source_labels: [__param_target], target_label: instance }
+      - { target_label: __address__, replacement: "sonda:9115" }

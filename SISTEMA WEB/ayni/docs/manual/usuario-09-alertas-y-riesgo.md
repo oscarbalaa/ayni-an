@@ -2,11 +2,15 @@
 
 > Sección del Módulo 11.
 
-AYNI calcula el **nivel de riesgo académico** de cada estudiante (bajo, medio o alto) con **reglas**, sin inteligencia artificial (modelo *reglas v0*). En la Unidad 2 un modelo de inteligencia artificial reemplaza estas reglas, con las mismas pantallas. Cuando un estudiante pasa a riesgo medio o alto, crea una **alerta** para que alguien le dé seguimiento.
+AYNI estima el **nivel de riesgo académico** de cada estudiante (bajo, medio o alto) con **inteligencia artificial** y explica qué factores lo suben o lo bajan. Cuando un estudiante pasa a riesgo medio o alto, crea una **alerta** para que alguien le dé seguimiento. **La IA avisa; la decisión siempre es de una persona.**
 
 ## 1. Cómo se calcula el riesgo (RN-19)
 
-Se usan los datos del **bimestre en curso**:
+El servicio de IA recibe solo indicadores numéricos del bimestre: asistencia total y reciente, tardanzas, promedios, cursos desaprobados, tendencia de las notas, entregas, incidencias y llamadas a Dirección. **Nunca recibe nombres, documentos ni el texto de una incidencia.**
+
+Devuelve la **probabilidad** de terminar el resto del bimestre con asistencia menor de 85 % o promedio menor de 11, y el aporte de cada factor. Ese porcentaje no es una nota ni una sanción: indica a quién conviene revisar primero.
+
+**Si la IA no está disponible**, AYNI usa el **motor de reglas**, con los umbrales del colegio. La pantalla indica siempre qué método se usó:
 
 | Regla | Riesgo | Cuándo se activa (umbral por defecto) |
 |---|---|---|
@@ -22,7 +26,7 @@ Se usan los datos del **bimestre en curso**:
 - El **promedio** es el de las notas **ya registradas** en cada curso, promediado entre los cursos. A diferencia del promedio del bimestre, aquí lo que aún no tiene nota **no cuenta como 0**, para no señalar a nadie antes de tiempo.
 - Una **entrega pendiente** es una actividad con archivo cuya fecha límite ya pasó y que el estudiante no entregó.
 - Todo se mira con **todos los cursos** del estudiante: la asistencia general y el promedio general. Por eso, en **Mis estudiantes**, el nivel puede no coincidir con el promedio o la asistencia de **un solo curso**. Por ejemplo, un estudiante con 65 % de asistencia en Matemática pero 88 % en todos sus cursos tiene riesgo **medio**; uno con 9 en un curso pero 14 de promedio general no tiene riesgo por notas. Debajo de cada nivel se muestra el motivo.
-- El nivel es el de la regla más grave. El **puntaje** (de 10 % a 99 %) suma el peso de cada regla activada: una regla de riesgo alto pesa más que tres de riesgo medio.
+- Con el motor de reglas, el nivel es el de la regla más grave. El **puntaje** (de 10 % a 99 %) suma el peso de cada regla activada: una regla de riesgo alto pesa más que tres de riesgo medio.
 - Los umbrales se cambian en **Estructura académica → Colegio**.
 
 **Cuándo se recalcula** (no hace falta ninguna tarea programada):

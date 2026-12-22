@@ -61,7 +61,7 @@ function Estado() {
               }
               ok={conectado}
             />
-            <Indicador titulo="Colegio" valor={data.colegio} ok />
+            <Indicador titulo="Versión" valor={data.modo === 'cloud' ? 'Cloud' : 'Web tradicional'} ok />
             <Indicador titulo="Hora del servidor" valor={formatearHora(data.hora_servidor)} ok />
             {data.php && <Indicador titulo="PHP" valor={data.php} ok />}
             {data.laravel && <Indicador titulo="Laravel" valor={data.laravel} ok />}

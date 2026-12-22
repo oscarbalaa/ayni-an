@@ -17,7 +17,7 @@ Si descargaste esta carpeta desde el FTP del curso, puedes instalarla tal cual e
 - **Virtualización:** activada en la BIOS. Casi todas las PC la traen activada.
 - **Internet:** solo la primera vez, para descargar ~2 GB.
 
-**No hace falta instalar PHP, MySQL ni Node:** todo corre dentro de Docker, y el panel lo instala si falta.
+**No hace falta instalar PHP, PostgreSQL, Python ni Node:** todo corre dentro de Docker, y el panel lo instala si falta.
 
 ### Windows
 
@@ -49,7 +49,7 @@ Elige **`1`**. Si falta Docker, el panel ofrece instalarlo con el instalador ofi
 | 6 | Abrir AYNI en el navegador |
 | 7 | Ver credenciales |
 | 8 | Abrir los manuales de usuario e instalación (carpeta `MANUAL`) |
-| 9 | Abrir phpMyAdmin para ver la base de datos |
+| 9 | Abrir Adminer para ver la base de datos |
 | 10 | Ejecutar todas las pruebas automáticas y abrir el reporte |
 | 11 | Ver el estado de los servicios |
 | 12 | Ver los registros (logs) en vivo |

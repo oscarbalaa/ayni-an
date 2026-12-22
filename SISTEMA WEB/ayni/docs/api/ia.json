@@ -1,0 +1,465 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "AYNI · Servicio de IA",
+    "description": "Probabilidad de que un estudiante termine el bimestre con asistencia menor de 85 % o promedio menor de 11. Entrenado con datos sintéticos: orienta la revisión del tutor, no decide.",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/salud": {
+      "get": {
+        "tags": [
+          "operación"
+        ],
+        "summary": "Estado del servicio",
+        "operationId": "salud_salud_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/metricas": {
+      "get": {
+        "tags": [
+          "operación"
+        ],
+        "summary": "Métricas en formato Prometheus",
+        "operationId": "metricas_metricas_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/predicciones": {
+      "post": {
+        "tags": [
+          "predicción"
+        ],
+        "summary": "Evaluar estudiantes",
+        "operationId": "predecir_v1_predicciones_post",
+        "parameters": [
+          {
+            "name": "x-ayni-clave",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "X-Ayni-Clave"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Pedido"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Respuesta"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/modelo": {
+      "get": {
+        "tags": [
+          "predicción"
+        ],
+        "summary": "Ficha del modelo activo",
+        "operationId": "ficha_v1_modelo_get",
+        "parameters": [
+          {
+            "name": "x-ayni-clave",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "X-Ayni-Clave"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Factor": {
+        "properties": {
+          "variable": {
+            "type": "string",
+            "title": "Variable"
+          },
+          "contribucion": {
+            "type": "number",
+            "title": "Contribucion",
+            "description": "Positivo sube el riesgo; negativo lo baja (escala logit)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "variable",
+          "contribucion"
+        ],
+        "title": "Factor"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "Pedido": {
+        "properties": {
+          "estudiantes": {
+            "items": {
+              "$ref": "#/components/schemas/Senales"
+            },
+            "type": "array",
+            "maxItems": 2000,
+            "minItems": 1,
+            "title": "Estudiantes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "estudiantes"
+        ],
+        "title": "Pedido"
+      },
+      "Prediccion": {
+        "properties": {
+          "ref": {
+            "type": "string",
+            "title": "Ref"
+          },
+          "probabilidad": {
+            "type": "number",
+            "title": "Probabilidad"
+          },
+          "nivel": {
+            "type": "string",
+            "title": "Nivel"
+          },
+          "base": {
+            "type": "number",
+            "title": "Base"
+          },
+          "factores": {
+            "items": {
+              "$ref": "#/components/schemas/Factor"
+            },
+            "type": "array",
+            "title": "Factores"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ref",
+          "probabilidad",
+          "nivel",
+          "base",
+          "factores"
+        ],
+        "title": "Prediccion"
+      },
+      "Respuesta": {
+        "properties": {
+          "modelo": {
+            "type": "string",
+            "title": "Modelo"
+          },
+          "version": {
+            "type": "string",
+            "title": "Version"
+          },
+          "predicciones": {
+            "items": {
+              "$ref": "#/components/schemas/Prediccion"
+            },
+            "type": "array",
+            "title": "Predicciones"
+          }
+        },
+        "type": "object",
+        "required": [
+          "modelo",
+          "version",
+          "predicciones"
+        ],
+        "title": "Respuesta"
+      },
+      "Senales": {
+        "properties": {
+          "ref": {
+            "type": "string",
+            "maxLength": 64,
+            "title": "Ref",
+            "description": "Referencia sin datos personales; vuelve igual en la respuesta"
+          },
+          "semana": {
+            "type": "number",
+            "maximum": 20.0,
+            "minimum": 1.0,
+            "title": "Semana"
+          },
+          "asistencia": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Asistencia"
+          },
+          "asistencia_reciente": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Asistencia Reciente"
+          },
+          "tardanzas": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tardanzas"
+          },
+          "promedio": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 20.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Promedio"
+          },
+          "promedio_minimo": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 20.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Promedio Minimo"
+          },
+          "tendencia": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 20.0,
+                "minimum": -20.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tendencia"
+          },
+          "no_entregadas": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "No Entregadas"
+          },
+          "incidencias": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Incidencias",
+            "default": 0
+          },
+          "gravedad_conducta": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Gravedad Conducta",
+            "default": 0
+          },
+          "llamadas_direccion": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Llamadas Direccion",
+            "default": 0
+          },
+          "citas_apoderado": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Citas Apoderado",
+            "default": 0
+          },
+          "promedio_previo": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 20.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Promedio Previo"
+          },
+          "asistencia_previa": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Asistencia Previa"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "ref",
+          "semana"
+        ],
+        "title": "Senales",
+        "description": "Señales de un estudiante hasta la fecha de corte. Lo que falte se completa con la mediana."
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      }
+    }
+  }
+}

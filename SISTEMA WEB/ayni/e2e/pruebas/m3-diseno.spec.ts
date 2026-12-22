@@ -39,14 +39,14 @@ async function mostrarTodo(page: Page) {
 }
 
 test.describe('landing', () => {
-  test('muestra la portada y las cuatro secciones', async ({ page }) => {
+  test('muestra la portada y sus secciones', async ({ page }) => {
     await page.goto('/')
 
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(/Señales\s+claras\s*para acompañar mejor/)
-    for (const seccion of ['¿Qué es Ayni?', 'Descubre Ayni', 'Piki y Tambo', 'Contacto']) {
+    for (const seccion of ['Lo que AYNI resuelve en tu colegio', 'Conoce a Piki y Tambo', 'Contacto']) {
       await expect(page.getByRole('heading', { level: 2, name: seccion })).toBeAttached()
     }
-    await expect(page.getByText('IEP El Señor es mi Pastor')).toBeAttached()
+    await expect(page.getByText('IEP El Señor es mi Pastor').first()).toBeAttached()
     await sinDesbordeHorizontal(page)
     await mostrarTodo(page)
     await capturar(page, '01-landing')
@@ -61,13 +61,12 @@ test.describe('landing', () => {
     await expect(page.getByRole('heading', { name: 'Piki y Tambo' })).toBeInViewport()
   })
 
-  test('Ingresar lleva al selector y Administración al acceso administrativo', async ({ page }) => {
+  test('Ingresar lleva al selector y desde ahí se entra al acceso administrativo', async ({ page }) => {
     await page.goto('/')
     await page.getByRole('link', { name: 'Ingresar', exact: true }).first().click()
     await expect(page).toHaveURL(/\/ingresar$/)
 
-    await page.goto('/')
-    await page.getByRole('link', { name: /Administración|Acceso administrativo/ }).click()
+    await page.getByRole('link', { name: 'Administración' }).click()
     await expect(page.getByRole('heading', { name: 'Acceso administrativo' })).toBeVisible()
   })
 })
@@ -142,7 +141,7 @@ test.describe('pantallas de ingreso', () => {
 
 // "modulo": la pantalla aún muestra en qué módulo llega (null si ya está construida)
 const ROLES: { rol: RolE2E; base: string; etiqueta: string; opciones: number; pantalla: string; modulo: string | null; captura: string }[] = [
-  { rol: 'admin', base: '/admin', etiqueta: 'Administrativo', opciones: 10, pantalla: 'Reportes', modulo: null, captura: '06-inicio-administracion' },
+  { rol: 'admin', base: '/admin', etiqueta: 'Administrativo', opciones: 11, pantalla: 'Reportes', modulo: null, captura: '06-inicio-administracion' },
   { rol: 'docente', base: '/docente', etiqueta: 'Docente', opciones: 9, pantalla: 'Mis estudiantes', modulo: null, captura: '07-inicio-docente' },
   { rol: 'estudiante', base: '/estudiante', etiqueta: 'Estudiante', opciones: 6, pantalla: 'Notificaciones', modulo: null, captura: '08-inicio-estudiante' },
 ]

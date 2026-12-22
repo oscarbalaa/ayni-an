@@ -1,4 +1,4 @@
-import { EVENTO_EXPIRADA, token } from './sesion'
+import { colegio, EVENTO_EXPIRADA, token } from './sesion'
 
 // Cliente de la API. La ruta es relativa a la base de la app, así funciona
 // igual en local (/api) y en el hosting (/grupo02/api).
@@ -26,6 +26,7 @@ const SIN_CONEXION = 'No se pudo conectar con el servidor. Revisa tu conexión.'
 /** Hace la petición con el token y convierte cualquier error en ErrorApi */
 async function solicitar(ruta: string, opciones: RequestInit): Promise<Response> {
   const actual = token.leer()
+  const codigo = colegio.leer()
   let respuesta: Response
 
   try {
@@ -35,6 +36,7 @@ async function solicitar(ruta: string, opciones: RequestInit): Promise<Response>
         Accept: 'application/json',
         // Con FormData (archivos) el navegador pone su propio Content-Type
         ...(typeof opciones.body === 'string' ? { 'Content-Type': 'application/json' } : {}),
+        ...(codigo ? { 'X-Colegio': codigo } : {}),
         ...(actual ? { Authorization: `Bearer ${actual}` } : {}),
         ...opciones.headers,
       },

@@ -4,13 +4,16 @@ import {
   CalendarCheck,
   CalendarDays,
   ChartColumn,
+  CircleHelp,
   ClipboardList,
+  CreditCard,
   FileSpreadsheet,
   FileText,
   GraduationCap,
   House,
   Network,
   NotebookPen,
+  School,
   ShieldCheck,
   Sheet,
   TriangleAlert,
@@ -23,7 +26,15 @@ import logoDocente from '@/assets/logo-docente.svg'
 
 export type Rol = 'estudiante' | 'docente' | 'admin'
 
-export type ItemMenu = { ruta: string; texto: string; icono: LucideIcon; modulo?: string }
+export type ItemMenu = {
+  ruta: string
+  texto: string
+  icono: LucideIcon
+  modulo?: string
+  /** Debajo de la línea divisoria del menú */
+  aparte?: boolean
+  soloCloud?: boolean
+}
 
 type ConfigRol = { etiqueta: string; logo: string; base: string; ingreso: string; menu: ItemMenu[] }
 
@@ -76,6 +87,8 @@ export const ROLES: Record<Rol, ConfigRol> = {
       { ruta: 'estructura', texto: 'Estructura académica', icono: Network, modulo: 'M6' },
       { ruta: 'incidencias', texto: 'Incidencias', icono: BookOpenCheck, modulo: 'M10' },
       { ruta: 'reportes', texto: 'Reportes', icono: FileSpreadsheet, modulo: 'M12' },
+      { ruta: 'configuracion', texto: 'Configuración institucional', icono: School, modulo: 'U3', aparte: true },
+      { ruta: 'plan', texto: 'Planes y suscripción', icono: CreditCard, modulo: 'U3', aparte: true, soloCloud: true },
     ],
   },
 }
@@ -85,6 +98,7 @@ export const EXTRAS: ItemMenu[] = [
   { ruta: 'perfil', texto: 'Mi perfil', icono: Users, modulo: 'M5' },
   { ruta: 'notificaciones', texto: 'Notificaciones', icono: Bell, modulo: 'M10' },
   { ruta: 'ficha', texto: 'Ficha del estudiante', icono: Users, modulo: 'M12' },
+  { ruta: 'ayuda', texto: 'Ayuda y manual', icono: CircleHelp, modulo: 'U3' },
   // Catálogo de componentes del diseño (M3)
   { ruta: 'diseno', texto: 'Diseño', icono: House, modulo: 'M3' },
 ]

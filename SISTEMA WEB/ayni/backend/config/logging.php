@@ -98,7 +98,8 @@ return [
             'driver' => 'monolog',
             'level' => env('LOG_LEVEL', 'debug'),
             'handler' => StreamHandler::class,
-            'formatter' => env('LOG_STDERR_FORMATTER'),
+            // Una línea JSON por evento: la leen Cloud Logging y docker logs
+            'formatter' => \App\Support\RegistroJson::class,
             'with' => [
                 'stream' => 'php://stderr',
             ],

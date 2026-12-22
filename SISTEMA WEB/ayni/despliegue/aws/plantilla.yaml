@@ -1,0 +1,101 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: AYNI en AWS - microservicio de archivos (Lambda) y su bucket S3
+
+Parameters:
+  Imagen: { Type: String, Description: "Imagen del servicio en ECR, con su digest" }
+  ClaveInterna: { Type: String, NoEcho: true, MinLength: 32 }
+
+Resources:
+  Archivos:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      PublicAccessBlockConfiguration:
+        { BlockPublicAcls: true, BlockPublicPolicy: true, IgnorePublicAcls: true, RestrictPublicBuckets: true }
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault: { SSEAlgorithm: AES256 }
+      VersioningConfiguration: { Status: Enabled }
+      LifecycleConfiguration:
+        Rules:
+          # Un archivo borrado por error se puede recuperar durante 30 días
+          - { Id: versiones, Status: Enabled, NoncurrentVersionExpiration: { NoncurrentDays: 30 } }
+          - { Id: respaldos, Status: Enabled, Prefix: respaldos/, ExpirationInDays: 90 }
+
+  SoloHttps:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref Archivos
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Deny
+            Principal: "*"
+            Action: "s3:*"
+            Resource: [!GetAtt Archivos.Arn, !Sub "${Archivos.Arn}/*"]
+            Condition: { Bool: { "aws:SecureTransport": "false" } }
+
+  Rol:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement: [{ Effect: Allow, Principal: { Service: lambda.amazonaws.com }, Action: "sts:AssumeRole" }]
+      ManagedPolicyArns: ["arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole"]
+      Policies:
+        - PolicyName: archivos
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - { Effect: Allow, Action: "s3:ListBucket", Resource: !GetAtt Archivos.Arn }
+              - { Effect: Allow, Action: ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"], Resource: !Sub "${Archivos.Arn}/*" }
+
+  Funcion:
+    Type: AWS::Lambda::Function
+    Properties:
+      PackageType: Image
+      Code: { ImageUri: !Ref Imagen }
+      Role: !GetAtt Rol.Arn
+      Architectures: [x86_64]
+      MemorySize: 512
+      Timeout: 30
+      Environment:
+        Variables:
+          S3_BUCKET: !Ref Archivos
+          AYNI_CLAVE_INTERNA: !Ref ClaveInterna
+          # Lambda recibe hasta 6 MB por petición y el archivo viaja en base64
+          AYNI_ARCHIVO_MAX_MB: "4"
+
+  Registros:
+    Type: AWS::Logs::LogGroup
+    Properties: { LogGroupName: !Sub "/aws/lambda/${Funcion}", RetentionInDays: 30 }
+
+  # La dirección es pública, pero el servicio responde 401 sin la clave interna
+  Direccion:
+    Type: AWS::Lambda::Url
+    Properties: { TargetFunctionArn: !Ref Funcion, AuthType: NONE }
+  PermisoUrl:
+    Type: AWS::Lambda::Permission
+    Properties: { FunctionName: !Ref Funcion, Action: "lambda:InvokeFunctionUrl", Principal: "*", FunctionUrlAuthType: NONE }
+  PermisoInvocar:
+    Type: AWS::Lambda::Permission
+    Properties: { FunctionName: !Ref Funcion, Action: "lambda:InvokeFunction", Principal: "*", InvokedViaFunctionUrl: true }
+
+  Errores:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmDescription: El servicio de archivos falló más de 3 veces en 5 minutos
+      Namespace: AWS/Lambda
+      MetricName: Errors
+      Dimensions: [{ Name: FunctionName, Value: !Ref Funcion }]
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 3
+      ComparisonOperator: GreaterThanThreshold
+      TreatMissingData: notBreaching
+
+Outputs:
+  Url: { Value: !GetAtt Direccion.FunctionUrl }
+  Bucket: { Value: !Ref Archivos }

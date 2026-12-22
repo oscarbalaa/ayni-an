@@ -18,7 +18,7 @@ it('usa Laravel 10', function () {
 
 it('tiene las extensiones de PHP que el sistema necesita', function (string $extension) {
     expect(extension_loaded($extension))->toBeTrue();
-})->with(['pdo_mysql', 'mbstring', 'openssl', 'fileinfo', 'zip', 'gd', 'xml', 'ctype', 'tokenizer']);
+})->with(['pdo_pgsql', 'mbstring', 'openssl', 'fileinfo', 'zip', 'gd', 'xml', 'ctype', 'tokenizer']);
 
 it('usa la zona horaria de Lima y el idioma español', function () {
     expect(config('app.timezone'))->toBe('America/Lima')
@@ -26,15 +26,15 @@ it('usa la zona horaria de Lima y el idioma español', function () {
         ->and(date_default_timezone_get())->toBe('America/Lima');
 });
 
-it('conecta a MySQL en utf8mb4 y con la hora de Lima', function () {
-    $conexion = config('database.connections.mysql');
+it('conecta a PostgreSQL en UTF-8 y con la hora de Lima', function () {
+    $conexion = config('database.connections.pgsql');
 
-    expect($conexion['charset'])->toBe('utf8mb4')
-        ->and($conexion['timezone'])->toBe('-05:00');
+    expect($conexion['charset'])->toBe('utf8')
+        ->and($conexion['timezone'])->toBe('America/Lima');
 });
 
 it('se niega a correr las pruebas sobre la base de datos del sistema', function () {
     expect(fn () => Tests\TestCase::verificarBaseDePruebas('ayni'))->toThrow(RuntimeException::class, 'ayni_pruebas');
     Tests\TestCase::verificarBaseDePruebas('ayni_pruebas');
-    expect(config('database.connections.mysql.database'))->toBe('ayni_pruebas');
+    expect(config('database.connections.pgsql.database'))->toBe('ayni_pruebas');
 });

@@ -75,7 +75,7 @@ export function DetalleAlerta({ rol, id }: { rol: RolAlertas; id: number }) {
 
   const { alerta, estudiante, prediccion: p } = data
   const abierta = alerta.estado === 'NUEVA' || alerta.estado === 'EN_SEGUIMIENTO'
-  const maximo = Math.max(0.5, ...p.factores.map((f) => f.contribucion))
+  const maximo = Math.max(0.1, ...p.factores.map((f) => Math.abs(f.contribucion)))
 
   const pasarASeguimiento = () =>
     accion.mutate(
@@ -100,14 +100,23 @@ export function DetalleAlerta({ rol, id }: { rol: RolAlertas; id: number }) {
         </p>
       </header>
 
-      <p className="flex items-start gap-3 rounded-xl border border-aviso/30 bg-aviso/8 p-4" role="note">
-        <CircleAlert className="mt-0.5 size-5 shrink-0 text-aviso" aria-hidden />
+      <p
+        className={cn(
+          'flex items-start gap-3 rounded-xl border p-4',
+          p.nivel === 'ALTO' ? 'border-peligro/30 bg-peligro/6' : 'border-aviso/30 bg-aviso/8',
+        )}
+        role="note"
+      >
+        <CircleAlert
+          className={cn('mt-0.5 size-5 shrink-0', p.nivel === 'ALTO' ? 'text-peligro' : 'text-aviso')}
+          aria-hidden
+        />
         <span>
-          <strong>Puntaje de riesgo: {p.probabilidad} %.</strong>{' '}
+          <strong>Probabilidad estimada de riesgo académico: {p.probabilidad} %.</strong>{' '}
           {data.anterior
             ? `En el ${data.anterior.bimestre} era ${NIVEL[data.anterior.nivel].texto.toLowerCase()} (${data.anterior.probabilidad} %).`
             : 'Es su primera medición de riesgo en el periodo.'}{' '}
-          Las reglas no reemplazan tu criterio: revisa siempre el contexto del estudiante.
+          La estimación no reemplaza tu criterio: revisa siempre el contexto del estudiante.
         </span>
       </p>
 
@@ -121,14 +130,12 @@ export function DetalleAlerta({ rol, id }: { rol: RolAlertas; id: number }) {
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <Card className="flex flex-col gap-4" aria-labelledby="titulo-por-que">
           <div>
-            <CardTitulo id="titulo-por-que">¿Por qué el sistema lo señala?</CardTitulo>
-            <p className="text-texto-suave">
-              Reglas que se activaron con sus datos del bimestre. Mientras más larga la barra, más pesa.
-            </p>
+            <CardTitulo id="titulo-por-que">¿Qué explica esta alerta?</CardTitulo>
+            <p className="text-texto-suave">Las señales rojas aumentan el riesgo estimado. Las verdes lo reducen.</p>
           </div>
           {p.factores.length === 0 ? (
             <p className="text-texto-suave">
-              Su riesgo bajó: ya no se activa ninguna regla. Revisa si se puede cerrar la alerta.
+              Su riesgo bajó: ya no hay señales que lo expliquen. Revisa si se puede cerrar la alerta.
             </p>
           ) : (
             <ul className="flex flex-col gap-4">
@@ -140,11 +147,14 @@ export function DetalleAlerta({ rol, id }: { rol: RolAlertas; id: number }) {
                   </span>
                   <span className="h-3 rounded-full bg-texto/8" aria-hidden>
                     <span
-                      className={cn('block h-full rounded-full', f.contribucion >= 0.5 ? 'bg-peligro' : 'bg-aviso')}
-                      style={{ width: `${(100 * f.contribucion) / maximo}%` }}
+                      className={cn('block h-full rounded-full', f.contribucion > 0 ? 'bg-peligro' : 'bg-exito')}
+                      style={{ width: `${(100 * Math.abs(f.contribucion)) / maximo}%` }}
                     />
                   </span>
-                  <span className="font-bold text-peligro sm:text-right">+{Math.round(f.contribucion * 100)}</span>
+                  <span className={cn('font-bold sm:text-right', f.contribucion > 0 ? 'text-peligro' : 'text-exito')}>
+                    {f.contribucion > 0 ? '+' : '−'}
+                    {Math.abs(f.contribucion).toFixed(2).replace('.', ',')}
+                  </span>
                 </li>
               ))}
             </ul>

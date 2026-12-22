@@ -3,6 +3,7 @@
 namespace App\Servicios\Estructura;
 
 use App\Exceptions\ErrorRegla;
+use App\Servicios\Nube\Plan;
 use App\Support\Auditoria;
 use App\Support\PerfilUsuario;
 use Illuminate\Support\Collection;
@@ -83,6 +84,7 @@ class Aulas
     public function crear(array $d): int
     {
         $this->periodoAbierto($d['periodo_id']);
+        Plan::exigirAula();
         $grado = DB::table('grado')->find($d['grado_id']);
         $seccion = $d['seccion'];
 

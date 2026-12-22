@@ -1,5 +1,8 @@
 # Configuración y credenciales locales
 .env
+.env.nube
+.env.vps
+.env.gcp
 1. INICIO/CREDENCIALES_PRIVADAS.txt
 1. INICIO/CREDENCIALES_VPS.txt
 1. INICIO/ACCESOS_DOCENTE.txt
@@ -26,3 +29,4 @@ Thumbs.db
 *.log
 .idea/
 .vscode/
+ACCESOS_VPS.txt

@@ -2,11 +2,13 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useState, type ReactNode } from 'react'
 import { useForm } from 'react-hook-form'
 import { Link, Navigate, useLocation } from 'react-router'
+import { ConColegio } from '@/components/ColegioElegido'
 import { Captcha } from '@/components/Captcha'
 import { Button } from '@/components/ui/button'
 import { Campo } from '@/components/ui/campo'
 import { Casilla } from '@/components/ui/casilla'
 import { enviar, type ErrorApi } from '@/lib/api'
+import { useT } from '@/lib/idioma'
 import { useCaptcha } from '@/lib/captcha'
 import { recordado, type Usuario } from '@/lib/sesion'
 import { useSesion } from '@/lib/sesion-contexto'
@@ -52,14 +54,26 @@ const CONFIG: Record<
   admin: {
     titulo: 'Acceso administrativo',
     subtitulo: 'Ingresa para gestionar la plataforma',
-    campo: { etiqueta: 'Usuario', placeholder: 'Ingresa tu usuario', maxLength: 30, filtro: filtros.usuarioAdmin },
+    campo: { etiqueta: 'Usuario', placeholder: 'Ingresa tu usuario', maxLength: 60, filtro: filtros.accesoAdmin },
   },
 }
 
 const CAMPOS = ['usuario', 'contrasena', 'captcha'] as const
 
 export default function Ingreso({ rol }: { rol: Rol }) {
+  const t = useT()
+  return (
+    <PantallaAcceso rol={rol} titulo={t(CONFIG[rol].titulo)} subtitulo={t(CONFIG[rol].subtitulo)}>
+      <ConColegio>
+        <Formulario rol={rol} />
+      </ConColegio>
+    </PantallaAcceso>
+  )
+}
+
+function Formulario({ rol }: { rol: Rol }) {
   const c = CONFIG[rol]
+  const t = useT()
   const sesion = useSesion()
   const desde = (useLocation().state as { desde?: string } | null)?.desde
   const captcha = useCaptcha()
@@ -118,45 +132,43 @@ export default function Ingreso({ rol }: { rol: Rol }) {
   })
 
   return (
-    <PantallaAcceso rol={rol} titulo={c.titulo} subtitulo={c.subtitulo}>
-      <form onSubmit={ingresar} noValidate className="flex flex-col gap-5">
-        {aviso && <AvisoFormulario>{aviso}</AvisoFormulario>}
-        <Campo
-          etiqueta={c.campo.etiqueta}
-          placeholder={c.campo.placeholder}
-          inputMode={c.campo.inputMode}
-          maxLength={c.campo.maxLength}
-          autoComplete="username"
-          autoCapitalize="off"
-          spellCheck={false}
-          filtro={c.campo.filtro}
-          error={errors.usuario?.message}
-          {...register('usuario')}
-        />
-        <Campo
-          etiqueta="Contraseña"
-          type="password"
-          placeholder="Ingresa tu contraseña"
-          maxLength={64}
-          autoComplete="current-password"
-          error={errors.contrasena?.message}
-          {...register('contrasena')}
-        />
-        <Captcha captcha={captcha} registro={register('captcha')} error={errors.captcha?.message} />
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <Casilla etiqueta="Recordarme" {...register('recordarme')} />
-          <Link
-            to={ROLES[rol].ingreso.replace('/ingresar/', '/recuperar/')}
-            className="font-semibold text-acento-texto underline-offset-4 hover:underline"
-          >
-            ¿Olvidaste tu contraseña?
-          </Link>
-        </div>
-        <Button type="submit" tamano="grande" disabled={isSubmitting} className="w-full">
-          {isSubmitting ? 'Ingresando…' : 'Ingresar'}
-        </Button>
-      </form>
-    </PantallaAcceso>
+    <form onSubmit={ingresar} noValidate className="flex flex-col gap-5">
+      {aviso && <AvisoFormulario>{aviso}</AvisoFormulario>}
+      <Campo
+        etiqueta={t(c.campo.etiqueta)}
+        placeholder={c.campo.placeholder}
+        inputMode={c.campo.inputMode}
+        maxLength={c.campo.maxLength}
+        autoComplete="username"
+        autoCapitalize="off"
+        spellCheck={false}
+        filtro={c.campo.filtro}
+        error={errors.usuario?.message}
+        {...register('usuario')}
+      />
+      <Campo
+        etiqueta={t('Contraseña')}
+        type="password"
+        placeholder="Ingresa tu contraseña"
+        maxLength={64}
+        autoComplete="current-password"
+        error={errors.contrasena?.message}
+        {...register('contrasena')}
+      />
+      <Captcha captcha={captcha} registro={register('captcha')} error={errors.captcha?.message} />
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <Casilla etiqueta={t('Recordarme')} {...register('recordarme')} />
+        <Link
+          to={ROLES[rol].ingreso.replace('/ingresar/', '/recuperar/')}
+          className="font-semibold text-acento-texto underline-offset-4 hover:underline"
+        >
+          {t('¿Olvidaste tu contraseña?')}
+        </Link>
+      </div>
+      <Button type="submit" tamano="grande" disabled={isSubmitting} className="w-full">
+        {isSubmitting ? 'Ingresando…' : t('Ingresar')}
+      </Button>
+    </form>
   )
 }
 

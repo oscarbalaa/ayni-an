@@ -1,0 +1,29 @@
+<html><head><meta charset="utf-8"><style>body{margin:0;background:#fff;font-family:Arial}text{font-family:Arial}</style><script src="cajas.js"></script></head><body><script>
+const L=lienzo(1360,800);
+L.caja(20,330,190,150,'Navegador',['PC, tableta o celular','React 19 (una página)','valida con Zod','token de sesión','código del colegio'],'azul');
+L.grupo(260,20,760,760,'Google Cloud · nube principal (us-central1)','verde');
+L.caja(290,310,260,190,'Académico · Cloud Run',['imagen: Apache + PHP 8.1','API /api/v1 (Laravel 10)','y aplicación React','sesión, rol, colegio y plan','punto de entrada único','público, HTTPS'],'verde');
+L.caja(690,90,300,120,'IA · Cloud Run',['FastAPI, privado','boosting monótono + factores','no recibe datos personales'],'morado');
+L.caja(690,240,300,120,'Suscripciones · Cloud Run',['FastAPI, privado','planes, pago simulado,','invitaciones y vencimiento'],'morado');
+L.caja(690,400,300,130,'Cloud SQL · PostgreSQL 18',['esquema c_<código> por colegio','esquema plataforma (planes)','copia diaria y recuperación','a un momento exacto'],'naranja');
+L.caja(290,90,260,120,'Artifact Registry',['academico, ia, archivos,','suscripciones: <commit> y 1.0.0','construidas con Cloud Build'],'gris');
+L.caja(290,580,210,110,'Secret Manager',['claves, contraseñas','y conexión a la base'],'gris');
+L.caja(520,580,210,110,'Cloud Scheduler',['tarea diaria: avisos','y vencimientos'],'gris');
+L.caja(750,580,240,110,'Logging y Monitoring',['registros JSON con traza','panel, sonda y alertas'],'gris');
+L.texto(280,730,'Una cuenta de servicio por componente, con permisos mínimos.',{tam:13});
+L.texto(280,752,'Práctica de Kubernetes: las mismas imágenes con los manifiestos de despliegue/k8s.',{tam:13});
+L.grupo(1070,20,270,760,'AWS · segunda nube (us-east-1)','naranja');
+L.caja(1090,320,230,140,'Archivos · Lambda',['la misma imagen que en','el VPS, desde ECR','URL con HTTPS','401 sin clave interna'],'morado');
+L.caja(1090,540,230,130,'Amazon S3',['bucket privado y cifrado','un prefijo por colegio','versiones por 30 días'],'naranja');
+L.caja(1090,120,230,100,'CloudWatch',['registros por 30 días','alarma de errores'],'gris');
+L.flecha([[210,405],[290,405]],'HTTPS',{lx:222,ly:397});
+L.flecha([[550,340],[610,340],[610,150],[690,150]],'JSON',{lx:616,ly:142});
+L.flecha([[550,370],[640,370],[640,300],[690,300]],'JSON',{lx:646,ly:292});
+L.flecha([[550,460],[690,460]],'SQL',{lx:600,ly:452});
+L.flecha([[840,360],[840,400]],'SQL',{lx:848,ly:385});
+L.flecha([[550,485],[640,485],[640,552],[1040,552],[1040,390],[1090,390]],'HTTPS + clave interna',{lx:850,ly:570});
+L.flecha([[1205,460],[1205,540]],'S3 API',{lx:1212,ly:505});
+L.flecha([[420,210],[420,310]],'imágenes',{punteado:true,lx:428,ly:265});
+L.flecha([[395,580],[395,500]],'',{punteado:true});
+L.flecha([[1205,320],[1205,220]],'',{punteado:true});
+</script></body></html>

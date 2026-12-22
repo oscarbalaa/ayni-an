@@ -5,6 +5,7 @@ namespace App\Servicios;
 use App\Exceptions\ErrorAcceso;
 use App\Mail\CorreoAyni;
 use App\Models\Usuario;
+use App\Servicios\Nube\Colegio;
 use App\Support\Acceso;
 use App\Support\Auditoria;
 use App\Support\PerfilUsuario;
@@ -48,7 +49,7 @@ class Recuperacion
             Mail::to($usuario->email)->send(new CorreoAyni('Restablecer tu contraseña', 'recuperar-contrasena', [
                 'nombre' => PerfilUsuario::de($usuario)['nombre'],
                 'usuario' => $usuario->username,
-                'enlace' => rtrim(config('app.url'), '/').'/restablecer?token='.$token.'&acceso='.$acceso,
+                'enlace' => rtrim(config('app.url'), '/').'/restablecer?token='.$token.'&acceso='.$acceso.(Colegio::codigo() ? '&colegio='.Colegio::codigo() : ''),
                 'minutos' => $minutos,
             ]));
         } catch (Throwable $e) {
