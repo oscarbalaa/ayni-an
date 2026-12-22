@@ -1,5 +1,6 @@
-// Arma los informes de las Unidades II y III, el plan de migración, el artículo y el manual técnico (Word y PDF)
-// a partir de docs/informe/*.md. Cada {{parte}} se reemplaza por docs/informe/partes/<parte>.md.
+// Arma el guion de la exposición y la declaración de autenticidad (Word y PDF) a partir de docs/informe/*.md.
+// Los informes, el plan, el manual técnico y el artículo salen de scripts/equipo/informe_apa.py y articulo.py.
+// Cada {{parte}} se reemplaza por docs/informe/partes/<parte>.md.
 // Uso: node informes.mjs [nombre…]
 //   AYNI_SALIDA    carpeta de salida (por defecto "../docs/informe/salida")
 //   AYNI_CHROMIUM  navegador, si el de Playwright no está instalado
@@ -14,15 +15,16 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 const INFORME = join(dirname(fileURLToPath(import.meta.url)), '../docs/informe')
 const SALIDA = resolve(process.env.AYNI_SALIDA ?? join(INFORME, 'salida'))
 const DOCUMENTOS = {
-  'informe-unidad-2': ['Informe de avance: Unidad II', 'Informe_Avance_Unidad_II_Grupo_02', true],
-  'informe-unidad-3': ['Informe final: Unidad III', 'Informe_Final_Unidad_III_Grupo_02', true],
-  'plan-de-migracion': ['Plan de migración a la nube', 'plan_migracion', true],
-  'manual-tecnico': ['Manual técnico', 'manual_tecnico', true],
   'exposicion/guion': ['Guion de la exposición final', 'guion', false],
   'partes/declaracion': ['Declaración de autenticidad', 'DECLARACION_DE_AUTENTICIDAD', false],
-  articulo: ['Predicción explicable del riesgo académico en una plataforma multicloud para colegios', 'Articulo_cientifico_Grupo_02', false],
 }
-const AUTORES = ['Balarezo Castañeda Oscar Isaac', 'Camargo Herrera Lucciano Sebastián', 'Flores García Sofía Sharon', 'Núñez Chávez José Gerardo', 'Ramírez Aranda Jerson']
+const AUTORES = [
+  'Balarezo Castañeda Oscar Isaac',
+  'Camargo Herrera Lucciano Sebastián',
+  'Flores García Sofía Sharon',
+  'Núñez Chávez José Gerardo',
+  'Ramírez Aranda Jerson',
+]
 
 const leer = (ruta) => readFileSync(ruta, 'utf8').replace(/\r\n/g, '\n')
 const faltan = new Set()
@@ -68,7 +70,10 @@ img { max-width: 100%; max-height: 210mm; } figure { margin: 8pt 0; break-inside
 code { font-size: 8.8pt; background: #f2f4f3; padding: 0 2pt; } pre { background: #f2f4f3; padding: 6pt; font-size: 8.3pt; white-space: pre-wrap; break-inside: avoid; } pre code { padding: 0; }
 a { color: #1d5d90; overflow-wrap: anywhere; }
 `
-const pandoc = (args) => execFileSync(process.env.AYNI_PANDOC ?? 'pandoc', args, { env: { ...process.env, LANG: 'C.UTF-8', LC_ALL: 'C.UTF-8' } })
+const pandoc = (args) =>
+  execFileSync(process.env.AYNI_PANDOC ?? 'pandoc', args, {
+    env: { ...process.env, LANG: 'C.UTF-8', LC_ALL: 'C.UTF-8' },
+  })
 
 const pedidos = process.argv.slice(2)
 const temporal = mkdtempSync(join(tmpdir(), 'ayni-informes-'))
@@ -79,13 +84,48 @@ for (const [nombre, [titulo, archivo, capitulos]] of Object.entries(DOCUMENTOS))
   if (pedidos.length && !pedidos.includes(nombre)) continue
   const md = join(temporal, `${basename(nombre)}.md`)
   // Una línea en blanco antes de cada lista: pandoc la necesita
-  writeFileSync(md, incluir(leer(join(INFORME, `${nombre}.md`))).replace(/^(?!\s*[-*+] |\s*\d+\. |\s*$|\||>|#|```)(.+)\n(\s*(?:[-*+]|\d+\.) )/gm, '$1\n\n$2'))
-  const comunes = ['--from', 'markdown+pipe_tables+link_attributes-yaml_metadata_block', '--resource-path', INFORME, '-M', 'lang=es-PE', '-M', 'toc-title=Contenido', ...(capitulos ? ['--toc', '--toc-depth=2', '--number-sections'] : [])]
+  writeFileSync(
+    md,
+    incluir(leer(join(INFORME, `${nombre}.md`))).replace(
+      /^(?!\s*[-*+] |\s*\d+\. |\s*$|\||>|#|```)(.+)\n(\s*(?:[-*+]|\d+\.) )/gm,
+      '$1\n\n$2',
+    ),
+  )
+  const comunes = [
+    '--from',
+    'markdown+pipe_tables+link_attributes-yaml_metadata_block',
+    '--resource-path',
+    INFORME,
+    '-M',
+    'lang=es-PE',
+    '-M',
+    'toc-title=Contenido',
+    ...(capitulos ? ['--toc', '--toc-depth=2', '--number-sections'] : []),
+  ]
   const docente = 'Dr. Mirko Martín Manrique Ronceros'
   const plantilla = join(INFORME, '../manual/plantilla.docx')
-  pandoc([md, ...comunes, '-M', `title=${titulo}`, '-M', 'subtitle=Proyecto AYNI: plataforma web de gestión académica y seguimiento del estudiante en la nube',
-    ...(capitulos ? ['Universidad Nacional del Santa · Ingeniería de Sistemas e Informática', 'Aplicaciones en la Nube · 2026-II · Grupo 02', ...AUTORES, `Docente: ${docente}`].flatMap((a) => ['-M', `author=${a}`]) : []),
-    '-M', `date=${fecha}`, '--reference-doc', plantilla, '-o', join(SALIDA, `${archivo}.docx`)])
+  pandoc([
+    md,
+    ...comunes,
+    '-M',
+    `title=${titulo}`,
+    '-M',
+    'subtitle=Proyecto AYNI: plataforma web de gestión académica y seguimiento del estudiante en la nube',
+    ...(capitulos
+      ? [
+          'Universidad Nacional del Santa · Ingeniería de Sistemas e Informática',
+          'Aplicaciones en la Nube · 2026-II · Grupo 02',
+          ...AUTORES,
+          `Docente: ${docente}`,
+        ].flatMap((a) => ['-M', `author=${a}`])
+      : []),
+    '-M',
+    `date=${fecha}`,
+    '--reference-doc',
+    plantilla,
+    '-o',
+    join(SALIDA, `${archivo}.docx`),
+  ])
 
   const portada = capitulos
     ? `<div class="portada"><div><p class="grande">UNIVERSIDAD NACIONAL DEL SANTA</p><p>Facultad de Ingeniería</p><p>Escuela Profesional de Ingeniería de Sistemas e Informática</p></div><div><h1>${titulo}</h1><p class="grande">Proyecto AYNI</p><p>Plataforma web de gestión académica y seguimiento del estudiante en la nube</p></div><div><p><b>Curso:</b> Aplicaciones en la Nube</p><p><b>Docente:</b> ${docente}</p><p><b>Ciclo:</b> 2026-II &nbsp; <b>Grupo:</b> 02</p><br><p><b>Integrantes</b></p><p>${AUTORES.join('<br>')}</p></div><div><p>Nuevo Chimbote, Perú</p><p>${fecha}</p></div></div>`
@@ -93,13 +133,34 @@ for (const [nombre, [titulo, archivo, capitulos]] of Object.entries(DOCUMENTOS))
   const css = join(temporal, 'informe.css')
   writeFileSync(css, CSS)
   const html = join(temporal, `${basename(nombre)}.html`)
-  pandoc([md, ...comunes, '--standalone', '--embed-resources', '--css', css, '-M', `pagetitle=${titulo}`, '-V', `include-before=${portada}`, '-o', html])
+  pandoc([
+    md,
+    ...comunes,
+    '--standalone',
+    '--embed-resources',
+    '--css',
+    css,
+    '-M',
+    `pagetitle=${titulo}`,
+    '-V',
+    `include-before=${portada}`,
+    '-o',
+    html,
+  ])
   if (capitulos) writeFileSync(html, readFileSync(html, 'utf8').replace('<body>', '<body class="capitulos">'))
   const pagina = await navegador.newPage()
   await pagina.goto(pathToFileURL(html).href)
-  await pagina.pdf({ path: join(SALIDA, `${archivo}.pdf`), format: 'A4', printBackground: true, displayHeaderFooter: true, headerTemplate: '<span></span>', outline: true, tagged: true,
+  await pagina.pdf({
+    path: join(SALIDA, `${archivo}.pdf`),
+    format: 'A4',
+    printBackground: true,
+    displayHeaderFooter: true,
+    headerTemplate: '<span></span>',
+    outline: true,
+    tagged: true,
     footerTemplate: `<div style="width:100%;font-size:8pt;color:#777;padding:0 18mm;display:flex;justify-content:space-between"><span>AYNI · Grupo 02</span><span><span class="pageNumber"></span> / <span class="totalPages"></span></span></div>`,
-    margin: { top: '20mm', bottom: '20mm', left: '18mm', right: '18mm' } })
+    margin: { top: '20mm', bottom: '20mm', left: '18mm', right: '18mm' },
+  })
   await pagina.close()
   console.log(`${archivo}: .docx y .pdf listos`)
 }

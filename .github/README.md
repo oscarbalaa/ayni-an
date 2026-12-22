@@ -161,7 +161,7 @@ Cómo entrar:
 
 | Integrante | Código | Rol |
 |---|---|---|
-| Balarezo Castañeda, Oscar Isaac | 02022140 | Coordinación, desarrollo y nube |
+| Balarezo Castañeda, Oscar Isaac | 0202214040 | Coordinación, desarrollo y nube |
 | Camargo Herrera, Lucciano Sebastián | 0202114023 | Casos de uso y modelado |
 | Flores García, Sofía Sharon | 0202214007 | Diseño y pruebas |
 | Núñez Chávez, José Gerardo | 0202214022 | Base de datos |

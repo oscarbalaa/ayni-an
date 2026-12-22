@@ -19,23 +19,19 @@ Cada módulo escribe aquí su parte. `e2e/manuales.mjs` (Módulo 15) los arma en
 
 ## Manual de usuario
 
-| Sección | Archivo | Módulo |
-|---|---|---|
-| Acceso y navegación (inicio, ingreso, menú, elementos comunes) | `usuario-01-acceso-y-navegacion.md` | ✅ M3 |
-| 1. Requisitos de acceso | `usuario-02-inicio-de-sesion.md` | ✅ M4 |
-| 2. Inicio de sesión, captcha y recuperación de contraseña | `usuario-02-inicio-de-sesion.md` | ✅ M4 |
-| 3. Navegación principal (inicio de cada rol) | `usuario-10-inicio-y-reportes.md` | ✅ M12 |
-| 4. Funciones por rol | (ver abajo) | M5 – M12 |
-| 4.1 Administrador → Usuarios; Mi perfil (todos) | `usuario-03-usuarios-y-perfil.md` | ✅ M5 |
-| 4.2 Administrador → Estructura académica | `usuario-04-estructura-academica.md` | ✅ M6 |
-| 4.3 Administrador → Docentes, Estudiantes (importación desde Excel) y Matrículas | `usuario-05-personas-y-matriculas.md` | ✅ M7 |
-| 4.4 Docente → Asistencia; Estudiante → Mi asistencia; Administrador → corrección de asistencia | `usuario-06-asistencia.md` | ✅ M8 |
-| 4.5 Docente → Evaluaciones, Notas, Calificaciones; Estudiante → Mis notas, Actividades, Horario; Administrador → cierre de bimestre | `usuario-07-evaluaciones-y-notas.md` | ✅ M9 |
-| 4.6 Docente y Administrador → Incidencias; Notificaciones y campana (los 3 roles) | `usuario-08-incidencias-y-notificaciones.md` | ✅ M10 |
-| 4.7 Administrador → Panel de riesgo y Alertas (estudiantiles y administrativas); Docente → Alertas asignadas y Coordinación | `usuario-09-alertas-y-riesgo.md` | ✅ M11 |
-| 4.8 Docente → Mis estudiantes; Ficha 360° (docente y administrador); Administrador → Reportes; boleta en PDF (administrador y estudiante) | `usuario-10-inicio-y-reportes.md` | ✅ M12 |
-| 5. Cierre de sesión (a pedido y por inactividad) | `usuario-02-inicio-de-sesion.md` | ✅ M4 |
-| 6. Solución de problemas frecuentes | La sección "Problemas frecuentes" de cada archivo | ✅ M15 (se juntan al armar el manual) |
+Está completo en `usuario.md`, por capítulos: primeros pasos, estudiantes, docentes, acompañamiento, administración, versión Cloud, ayuda y tarjetas. Escribe para personas que no son técnicas: sin códigos de requisito ni nombres internos.
+
+`e2e/manual-usuario.mjs` explica al inicio las marcas propias del archivo:
+
+| Marca | Qué produce |
+|---|---|
+| `!!(pc/archivo){marcas="x,y x,y" hasta=900} Pie` y líneas `+ texto` | Captura en su marco, con números y su explicación. Las marcas se miden sobre la captura de 1280 de ancho |
+| `!!par(a\|b) Pie` | Capturas una junto a otra |
+| `> Piki:` · `> Tambo:` · `> Nota:` | Consejo, advertencia y nota |
+| `P:` y `R:` | Pregunta y respuesta |
+| `{{camino}}`, `{{tarjetas}}`… | Dibujos definidos en `manual-usuario.mjs` |
+
+Con `--revisar` el armado falla si falta una captura, si una marca queda fuera de la imagen o si no coincide el número de marcas con el de explicaciones.
 
 Las capturas de `capturas/` se generan con las pruebas E2E (`scripts/equipo/capturas.ps1`), en PC y celular, para que siempre coincidan con el sistema real.
 
@@ -47,7 +43,7 @@ Las capturas de `capturas/` se generan con las pruebas E2E (`scripts/equipo/capt
 | CI, en cada commit | Toma las capturas, arma los manuales y los deja en el artefacto **manuales** de la ejecución |
 | CI, commit con `[manuales]` en el mensaje | Además devuelve las capturas y los manuales a la rama con un commit propio |
 
-En el manual las capturas se recortan (las de celular, a su primera pantalla) y se pasan a JPEG para que el PDF pese poco. `plantilla.docx` define los estilos del Word. La sección "Publicar en el hosting" y los problemas de publicación quedan fuera del manual entregado: son solo del equipo.
+La letra Nunito Sans va en `fuentes/` y las ilustraciones salen de `frontend/src/assets`. `plantilla.docx` define los estilos del Word. La sección "Publicar en el hosting" y los problemas de publicación quedan fuera del manual entregado: son solo del equipo.
 
 ## Lista de verificación final (M13)
 

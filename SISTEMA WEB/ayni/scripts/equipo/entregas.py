@@ -135,7 +135,6 @@ for semana, informe in ((11, "Informe_Avance_Unidad_II_Grupo_02"), (16, "Informe
     libro_diccionario(e / "base-datos/diccionario_datos.xlsx")
     resumen = libro_casos(e / "pruebas/casos_prueba.xlsx")
     copiar(RAIZ / "docs/informe/evidencias", e / "pruebas/evidencias")
-    copiar(RAIZ / "docs/informe/plan-de-migracion.md", e / "despliegue/plan_migracion.md")
     for ext in ("docx", "pdf"):
         copiar(SALIDA / f"plan_migracion.{ext}", e / f"despliegue/plan_migracion.{ext}")
         copiar(RAIZ / f"1. INICIO/MANUAL/Manual de usuario.{ext}", e / f"manuales/manual_usuario.{ext}")

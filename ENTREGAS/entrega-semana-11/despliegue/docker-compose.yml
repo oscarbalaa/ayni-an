@@ -211,12 +211,14 @@ services:
     working_dir: /e2e
     environment:
       AYNI_DOCS: /docs
+      AYNI_IMG: /ilustraciones
       AYNI_SALIDA: /manual
     command: ["sh", "-c", "(command -v pandoc >/dev/null || (apt-get update -qq && apt-get install -y -qq pandoc >/dev/null)) && npm ci --no-audit --no-fund && node manuales.mjs --revisar"]
     volumes:
       - ./e2e:/e2e
       - ayni-e2e-modulos:/e2e/node_modules
       - ./docs:/docs:ro
+      - ./frontend/src/assets:/ilustraciones:ro
       - "./1. INICIO/MANUAL:/manual"
 
 volumes:

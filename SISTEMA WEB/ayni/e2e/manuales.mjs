@@ -1,8 +1,10 @@
-// M15 - Arma los manuales finales (Word y PDF) a partir de docs/manual/*.md y sus capturas,
+// M15 - Arma los manuales finales (Word y PDF) a partir de docs/manual/*.md y sus capturas
+//   (el de usuario, ilustrado, con manual-usuario.mjs),
 //   y la lista de verificación (docs/lista-de-verificacion.md).
 //   Word: pandoc (índice que Word actualiza al abrir) · PDF: pandoc → HTML → Chromium (índice con enlaces)
 // Uso: node manuales.mjs [--revisar]
 //   AYNI_DOCS   carpeta docs (por defecto ../docs)
+//   AYNI_IMG    ilustraciones y logos (por defecto ../frontend/src/assets)
 //   AYNI_SALIDA carpeta de salida (por defecto "../1. INICIO/MANUAL")
 // Con --revisar falla si alguna captura citada no existe.
 import { chromium } from '@playwright/test'
@@ -10,11 +12,13 @@ import { execFileSync } from 'node:child_process'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { basename, dirname, join, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
+import { ESTILO, manualUsuario, tamano } from './manual-usuario.mjs'
 
 const aqui = dirname(fileURLToPath(import.meta.url))
 const DOCS = resolve(process.env.AYNI_DOCS ?? join(aqui, '../docs'))
 const MANUAL = join(DOCS, 'manual')
+const IMG = resolve(process.env.AYNI_IMG ?? join(aqui, '../frontend/src/assets'))
 const SALIDA = resolve(process.env.AYNI_SALIDA ?? join(aqui, '../1. INICIO/MANUAL'))
 const REVISAR = process.argv.includes('--revisar')
 const faltan = new Set()
@@ -30,25 +34,12 @@ function secciones(archivo) {
   })
 }
 
-/** Título del archivo sin "Manual de usuario — " */
-const tituloDe = (archivo) =>
-  leer(archivo)
-    .match(/^# (.+)$/m)[1]
-    .replace(/^Manual de (usuario|instalación de AYNI)\s*—?\s*/, '')
-    .trim()
-
 /** Baja un nivel los encabezados y quita su número manual (pandoc los numera) */
 const bajar = (texto, niveles) =>
   texto.replace(
     /^(#{1,5}) (?:\d+\.\s*)?(.+)$/gm,
     (_, almohadillas, t) => `${'#'.repeat(almohadillas.length + niveles)} ${t}`,
   )
-
-/** Tamaño de un PNG (ancho y alto en píxeles) leído de su cabecera */
-function tamano(ruta) {
-  const b = readFileSync(ruta)
-  return { ancho: b.readUInt32BE(16), alto: b.readUInt32BE(20) }
-}
 
 /**
  * Las capturas son de página completa: para el manual se recortan (el celular, a su primera pantalla),
@@ -137,81 +128,6 @@ const limpiar = (texto) =>
     // GitHub acepta una lista pegada al párrafo; pandoc necesita una línea en blanco antes
     .replace(/^(?!\s*[-*+] |\s*\d+\. |\s*$|\||>|#|```)(.+)\n(\s*[-*+] )/gm, '$1\n\n$2')
 
-// ---------------------------------------------------------------- Manual de usuario
-
-const MODULOS = [
-  'usuario-03-usuarios-y-perfil.md',
-  'usuario-04-estructura-academica.md',
-  'usuario-05-personas-y-matriculas.md',
-  'usuario-06-asistencia.md',
-  'usuario-07-evaluaciones-y-notas.md',
-  'usuario-08-incidencias-y-notificaciones.md',
-  'usuario-09-alertas-y-riesgo.md',
-  'usuario-10-inicio-y-reportes.md',
-  'usuario-11-configuracion-del-colegio.md',
-  'usuario-12-version-cloud.md',
-]
-
-const ROLES = `| Rol | Qué hace en AYNI | Dónde está |
-|---|---|---|
-| **Administrador** | Gestiona usuarios, la estructura académica (periodos, aulas, cursos, horarios), docentes, estudiantes y matrículas; corrige asistencia; cierra bimestres; revisa el panel de riesgo, todas las alertas y los reportes | Usuarios · Estructura académica · Docentes, estudiantes y matrículas · Asistencia · Evaluaciones y notas (cierre) · Incidencias · Alertas y riesgo · Inicio, ficha 360° y reportes |
-| **Coordinador** | Es un docente con un ámbito a cargo (aula, grado, nivel o colegio): además de lo del docente, ve el panel de riesgo de su ámbito y puede reasignar alertas | Alertas y riesgo (Coordinación) · Inicio |
-| **Docente** | Registra asistencia, evaluaciones y notas de sus cursos, publica promedios, registra incidencias, atiende las alertas a su cargo y consulta a sus estudiantes | Asistencia · Evaluaciones y notas · Incidencias · Alertas · Inicio y Mis estudiantes |
-| **Estudiante** | Consulta sus notas, asistencia, horario y actividades; entrega sus trabajos en PDF; recibe avisos y descarga su boleta | Asistencia · Evaluaciones y notas · Notificaciones · Inicio y boleta |
-| **Todos** | Mi perfil (celular y correo), notificaciones de la campana, cerrar sesión | Usuarios y Mi perfil · Notificaciones |`
-
-function manualUsuario() {
-  const acceso = secciones('usuario-02-inicio-de-sesion.md')
-  const navegacion = secciones('usuario-01-acceso-y-navegacion.md')
-  const de = (lista, titulo) => lista.find((s) => s.titulo.startsWith(titulo)) ?? { titulo, cuerpo: '' }
-  const seccion = (s, nivel = 2) => `${'#'.repeat(nivel)} ${s.titulo}\n\n${bajar(s.cuerpo, nivel - 2)}`
-  const problemas = []
-
-  const capitulos = [
-    '# Requisitos de acceso',
-    seccion({ ...de(acceso, 'Requisitos'), titulo: 'Quién ingresa y con qué usuario' }),
-    `## Formas de usar AYNI\n\n${secciones('instalacion.md').find((s) => s.titulo.startsWith('Formas'))?.cuerpo ?? ''}`,
-    '# Inicio de sesión, captcha y recuperación de contraseña',
-    ...['Pantallas de ingreso'].map((t) => seccion(de(navegacion, t))),
-    ...['Iniciar sesión', 'Recuperar', 'Cambiar la contraseña temporal', 'Cuenta bloqueada'].map((t) =>
-      seccion(de(acceso, t)),
-    ),
-    '# Navegación principal',
-    ...['Página de inicio', 'Elegir cómo ingresar', 'Navegación dentro', 'Elementos comunes', 'Estado del sistema'].map(
-      (t) => seccion(de(navegacion, t)),
-    ),
-    ...secciones('usuario-10-inicio-y-reportes.md')
-      .filter((s) => s.titulo.startsWith('Navegación principal'))
-      .map((s) => seccion({ ...s, titulo: 'El inicio de cada rol' })),
-    `# Funciones por rol\n\n${ROLES}`,
-  ]
-  for (const archivo of MODULOS) {
-    const todas = secciones(archivo).filter(
-      (s) => !(archivo.includes('usuario-10') && s.titulo.startsWith('Navegación principal')),
-    )
-    const intro = leer(archivo)
-      .split(/^## /m)[0]
-      .replace(/^# .+$/m, '')
-      .trim()
-    capitulos.push(`## ${tituloDe(archivo)}\n\n${limpiar(intro)}`)
-    for (const s of todas) {
-      if (s.titulo.startsWith('Problemas frecuentes')) problemas.push({ titulo: tituloDe(archivo), cuerpo: s.cuerpo })
-      else if (!s.titulo.startsWith('Prueba tú mismo')) capitulos.push(seccion(s, 3))
-    }
-  }
-  capitulos.push(
-    '# Cierre de sesión',
-    seccion({ ...de(acceso, 'Cerrar sesión'), titulo: 'Cerrar sesión a pedido o por inactividad' }),
-  )
-  const problemasAcceso = de(acceso, 'Problemas frecuentes')
-  capitulos.push(
-    '# Solución de problemas frecuentes',
-    `## Inicio de sesión\n\n${problemasAcceso.cuerpo}`,
-    ...problemas.map((p) => `## ${p.titulo}\n\n${p.cuerpo}`),
-  )
-  return capitulos.map(limpiar).map(capturas).join('\n\n')
-}
-
 // ---------------------------------------------------------------- Manual de instalación
 
 function manualInstalacion() {
@@ -237,134 +153,186 @@ function listaVerificacion() {
 
 // ---------------------------------------------------------------- Salida
 
-const CSS = `
-@page { size: A4; margin: 18mm 16mm 20mm; }
-body { font-family: 'Nunito Sans', 'Noto Sans', 'Liberation Sans', Arial, sans-serif; font-size: 10.5pt; color: #263238; line-height: 1.45; max-width: none; margin: 0; padding: 0; }
-h1, h2, h3, h4 { color: #9e4528; line-height: 1.2; break-after: avoid; }
-h1 { font-size: 20pt; border-bottom: 2px solid #f0d4c4; padding-bottom: 4pt; break-before: page; }
-h2 { font-size: 14pt; margin-top: 18pt; }
-h3 { font-size: 12pt; color: #6e4b6b; }
-.portada { height: 250mm; display: flex; flex-direction: column; justify-content: center; text-align: center; break-after: page; }
-.portada h1 { break-before: auto; border: 0; font-size: 34pt; margin: 0; }
-.portada .sub { font-size: 15pt; color: #55606a; margin-top: 8pt; }
-.portada .pie { margin-top: 60pt; color: #55606a; }
-#TOC { break-after: page; }
-#TOC ul { list-style: none; padding-left: 14pt; }
-#TOC > ul { padding-left: 0; }
-#TOC a { color: #263238; text-decoration: none; }
-table { border-collapse: collapse; width: 100%; margin: 8pt 0; font-size: 9.5pt; break-inside: avoid; }
-th, td { border: 1px solid #d9d4cf; padding: 4pt 6pt; vertical-align: top; text-align: left; }
-th { background: #fbe9df; }
-img { max-width: 100%; height: auto; border: 1px solid #e3ded9; border-radius: 4pt; }
-figure { margin: 8pt 0; break-inside: avoid; text-align: center; }
-figcaption { font-size: 9pt; color: #55606a; }
-.par { display: flex; gap: 10pt; align-items: flex-start; justify-content: center; break-inside: avoid; margin: 8pt 0; }
+const img = (archivo) => pathToFileURL(join(IMG, archivo.endsWith('.svg') ? '' : 'img', archivo)).href
+const LETRA = `@font-face { font-family: 'Nunito Sans Variable'; font-weight: 200 1000; src: url('${pathToFileURL(join(MANUAL, 'fuentes/nunito-sans-latin-wght-normal.woff2')).href}') format('woff2'); }`
+// Lo que sale de pandoc: índice, código e imágenes
+const CSS_PANDOC = `
+body { max-width: none; padding: 0; --c: #a3492a; --f: #fdeee3; --b: #f7d5bf; }
+header { display: none; }
+h1 { font-size: 22pt; color: var(--c); margin: 24pt 0 9pt; }
+.portada h1 { margin: 11mm 0 0; } #TOC + h1 { margin-top: 0; } h1 code { background: none; padding: 0; } col { width: auto !important; }
+table { break-inside: auto; } li:has(> label) { list-style: none; margin-left: -12pt; }
+#TOC { break-after: page; } #TOC h2 { font-size: 26pt; margin-top: 0; }
+#TOC ul { list-style: none; padding-left: 14pt; } #TOC > ul { padding-left: 0; } #TOC > ul > li { font-weight: 750; margin-top: 7pt; } #TOC ul ul { font-weight: 400; }
+#TOC a { display: flex; text-decoration: none; color: #2b3437; } #TOC a > span { margin-right: 6pt; } #TOC a[data-p]::after { content: attr(data-p); margin-left: auto; }
+img { max-width: 100%; height: auto; border: 1pt solid #d8d3cd; border-radius: 6pt; }
+.portada img { border: 0; border-radius: 0; max-width: none; }
+.portada img:not(.colinas) { width: auto; }
 .par img { max-height: 170mm; }
-code { font-size: 9pt; background: #f4f1ee; padding: 0 2pt; border-radius: 2pt; }
-pre { background: #f4f1ee; padding: 6pt; font-size: 8.5pt; white-space: pre-wrap; }
-blockquote { border-left: 3px solid #f0d4c4; margin-left: 0; padding-left: 10pt; color: #55606a; }
+ol { padding-left: 18pt; }
 `
+
+const fecha = new Intl.DateTimeFormat('es-PE', { dateStyle: 'long', timeZone: 'America/Lima' }).format(new Date())
+const portada = (titulo, lema) =>
+  `<div class="portada"><img class="logo" src="${img('logo-ayni.svg')}"><h1>${titulo}</h1><h2>${lema}</h2><img class="colinas" src="${img('colinas-1672.webp')}"><div class="amigos"><img src="${img('piki-640.webp')}"><img src="${img('tambo-640.webp')}"></div><div class="pie">IEP El Señor es mi Pastor · Grupo 02 · ${fecha}</div></div>`
+
+const paginaHtml = (titulo, cuerpo, extra = '') =>
+  `<!doctype html><html lang="es-PE"><head><meta charset="utf-8"><title>${titulo}</title><style>${LETRA}${ESTILO}${extra}</style></head><body>${cuerpo}</body></html>`
 
 // pandoc lee los argumentos según el idioma del sistema: con UTF-8 las tildes llegan bien
 const pandoc = (args) => execFileSync('pandoc', args, { env: { ...process.env, LANG: 'C.UTF-8', LC_ALL: 'C.UTF-8' } })
+const LECTOR = [
+  '--from',
+  'markdown+fenced_divs+bracketed_spans+pipe_tables+link_attributes+ascii_identifiers',
+  '--resource-path',
+  MANUAL,
+]
+const INDICE = ['--toc', '--toc-depth=2', '-M', 'toc-title=Contenido', '-M', 'lang=es-PE']
 
-/** Con capitulosEnHoja, cada capítulo (#) empieza en una hoja nueva */
-function generar(nombre, titulo, cuerpo, temporal, capitulosEnHoja) {
-  const fecha = new Intl.DateTimeFormat('es-PE', { dateStyle: 'long', timeZone: 'America/Lima' }).format(new Date())
-  const md = join(temporal, `${nombre}.md`)
-  writeFileSync(md, cuerpo)
-  const comunes = [
-    '--from',
-    'markdown+fenced_divs+pipe_tables+link_attributes',
-    '--toc',
-    '--toc-depth=2',
-    '--number-sections',
-    '--resource-path',
-    MANUAL,
-  ]
-  const meta = [
-    '-M',
-    `title=${titulo}`,
-    '-M',
-    'subtitle=AYNI · Sistema de gestión académica y seguimiento del estudiante',
-    '-M',
-    'author=Grupo 02 · IEP El Señor es mi Pastor',
-    '-M',
-    `date=${fecha}`,
-    '-M',
-    'lang=es-PE',
-    '-M',
-    'toc-title=Contenido',
-  ]
-  const plantilla = join(MANUAL, 'plantilla.docx')
+function escribirWord(nombre, md, numerar) {
+  // La portada va como título para que quede antes del índice
+  const portadaWord = join(temporal, `${nombre}.yaml`)
+  const lamina = join(temporal, `portada-${nombre}.jpg`).replaceAll('\\', '/')
+  writeFileSync(portadaWord, `title: "![${nombre} de AYNI](<${lamina}>){width=17cm}"\n`)
   pandoc([
     md,
-    ...comunes,
-    ...meta,
-    ...(existsSync(plantilla) ? ['--reference-doc', plantilla] : []),
+    ...LECTOR,
+    ...INDICE,
+    ...(numerar ? ['--number-sections'] : []),
+    '--metadata-file',
+    portadaWord,
+    '--reference-doc',
+    join(MANUAL, 'plantilla.docx'),
     '-o',
     join(SALIDA, `${nombre}.docx`),
   ])
-
-  const portada = `<div class="portada"><h1>${titulo}</h1><div class="sub">AYNI · Sistema de gestión académica y seguimiento del estudiante</div><div class="pie">Grupo 02 · IEP El Señor es mi Pastor<br>${fecha}</div></div>`
-  const css = join(temporal, 'manual.css')
-  writeFileSync(css, capitulosEnHoja ? CSS : `${CSS}\nh1 { break-before: auto; }\n`)
-  const html = join(temporal, `${nombre}.html`)
-  pandoc([
-    md,
-    ...comunes,
-    '--standalone',
-    '--embed-resources',
-    '--css',
-    css,
-    '-M',
-    `pagetitle=${titulo}`,
-    '-M',
-    'lang=es-PE',
-    '-M',
-    'toc-title=Contenido',
-    '-V',
-    `include-before=${portada}`,
-    '-o',
-    html,
-  ])
-  return html
 }
+
+/** Página de cada enlace interno, leída de los destinos del PDF de Chromium (sus diccionarios van sin comprimir) */
+function paginasDe(pdf) {
+  const t = pdf.toString('latin1')
+  const objetos = new Map([...t.matchAll(/(?:^|\n)(\d+) 0 obj\n?([\s\S]*?)endobj/g)].map((m) => [m[1], m[2]]))
+  const orden = []
+  const recorrer = (o) => {
+    const cuerpo = objetos.get(o) ?? ''
+    const hijos = cuerpo.match(/\/Kids\s*\[([^\]]*)\]/)
+    if (hijos) for (const h of hijos[1].matchAll(/(\d+) 0 R/g)) recorrer(h[1])
+    else orden.push(o)
+  }
+  recorrer(t.match(/\/Type\s*\/Catalog[\s\S]*?\/Pages (\d+) 0 R/)?.[1] ?? t.match(/\/Pages (\d+) 0 R/)[1])
+  const paginas = {}
+  for (const m of t.matchAll(/\/([^\s/[\]()<>]+)\s*\[(\d+) 0 R\s*\/XYZ/g))
+    paginas[m[1].replace(/#([0-9A-Fa-f]{2})/g, (_, h) => String.fromCharCode(parseInt(h, 16)))] =
+      orden.indexOf(m[2]) + 1
+  return paginas
+}
+
+async function escribirPdf(nombre, html) {
+  const archivo = join(temporal, `${nombre}.html`)
+  writeFileSync(archivo, html)
+  const pagina = await navegador.newPage()
+  await pagina.goto(pathToFileURL(archivo).href)
+  await pagina.evaluate(() => document.fonts.ready)
+  const op = { preferCSSPageSize: true, printBackground: true, outline: true, tagged: true }
+  // Primera pasada para saber en qué página cae cada título; la segunda lleva el índice completo
+  const paginas = paginasDe(await pagina.pdf(op))
+  const sin = await pagina.evaluate((paginas) => {
+    const faltan = []
+    for (const a of document.querySelectorAll('.indice a, #TOC a')) {
+      const p = paginas[decodeURIComponent(a.hash.slice(1))]
+      if (p) (a.closest('.indice') ? a.querySelector('span') : a).dataset.p = p
+      else faltan.push(a.hash)
+    }
+    return faltan
+  }, paginas)
+  if (sin.length) throw new Error(`${nombre}: títulos sin página en el índice: ${sin.join(', ')}`)
+  await pagina.pdf({ ...op, path: join(SALIDA, `${nombre}.pdf`) })
+  await pagina.close()
+}
+
+/** Láminas (portada, marcos y dibujos) como imágenes, para el Word */
+async function escribirLaminas(laminas) {
+  const archivo = join(temporal, 'laminas.html')
+  const cuerpo = [...laminas]
+    .map(
+      ([n, h]) =>
+        `<div id="${n}" style="width:174mm;padding:${n.startsWith('portada') ? 0 : '4pt'};background:#fff">${h}</div>`,
+    )
+    .join('')
+  writeFileSync(archivo, paginaHtml('Láminas', cuerpo, CSS_LAMINAS))
+  const pagina = await navegador.newPage({ deviceScaleFactor: 2, viewport: { width: 900, height: 1200 } })
+  await pagina.goto(pathToFileURL(archivo).href)
+  await pagina.evaluate(() => document.fonts.ready)
+  for (const n of laminas.keys())
+    await pagina.locator(`[id="${n}"]`).screenshot({ path: join(temporal, `${n}.jpg`), type: 'jpeg', quality: 86 })
+  await pagina.close()
+}
+const CSS_LAMINAS =
+  '.portada { height: 232mm; padding-top: 12mm; border-radius: 12pt; } .portada .colinas { height: 104mm; }'
 
 const temporal = mkdtempSync(join(tmpdir(), 'ayni-manuales-'))
 mkdirSync(SALIDA, { recursive: true })
-const manuales = [
-  ['Manual de usuario', 'Manual de usuario', manualUsuario(), true],
-  ['Manual de instalación', 'Manual de instalación', manualInstalacion(), true],
-  ['Lista de verificación', 'Lista de verificación', listaVerificacion(), false],
+
+const usuario = manualUsuario(leer('usuario.md'), {
+  capturas: join(MANUAL, 'capturas'),
+  img,
+  imagenPara: (n) => join(temporal, `${n}.jpg`).replaceAll('\\', '/'),
+})
+const conPandoc = [
+  ['Manual de instalación', manualInstalacion(), 'Para poner AYNI en marcha en tu computadora, paso a paso', ''],
+  ['Lista de verificación', listaVerificacion(), 'El recorrido completo para comprobar que todo funciona', ''],
 ]
-if (REVISAR && faltan.size) {
-  console.error(`Faltan capturas (ejecuta scripts/equipo/capturas.ps1):\n- ${[...faltan].sort().join('\n- ')}`)
-  process.exit(1)
+const problemas = [...usuario.errores, ...[...faltan].map((f) => `falta la captura ${f}`)]
+if (problemas.length) {
+  console.error(
+    `Manuales con pendientes (las capturas se toman con scripts/equipo/capturas.ps1):\n- ${problemas.join('\n- ')}`,
+  )
+  if (REVISAR) process.exit(1)
 }
 
 // AYNI_CHROMIUM: otro Chrome si el de Playwright no está instalado (por ejemplo, fuera del contenedor)
 const navegador = await chromium.launch(process.env.AYNI_CHROMIUM ? { executablePath: process.env.AYNI_CHROMIUM } : {})
 await convertirImagenes(navegador)
-for (const [nombre, titulo, cuerpo, capitulosEnHoja] of manuales) {
-  const html = generar(nombre, titulo, cuerpo, temporal, capitulosEnHoja)
-  const pagina = await navegador.newPage()
-  await pagina.goto(`file://${html}`)
-  await pagina.pdf({
-    path: join(SALIDA, `${nombre}.pdf`),
-    format: 'A4',
-    printBackground: true,
-    displayHeaderFooter: true,
-    headerTemplate: '<span></span>',
-    footerTemplate: `<div style="width:100%;font-size:8pt;color:#777;padding:0 16mm;display:flex;justify-content:space-between"><span>AYNI · ${titulo}</span><span><span class="pageNumber"></span> / <span class="totalPages"></span></span></div>`,
-    margin: { top: '18mm', bottom: '20mm', left: '16mm', right: '16mm' },
-  })
-  await pagina.close()
+
+// Manual de usuario
+const lema = 'Notas, asistencia y acompañamiento, explicados con calma para todo el colegio'
+for (const [nombre, sub] of [['Manual de usuario', lema], ...conPandoc.map(([n, , s]) => [n, s])])
+  usuario.laminas.set(`portada-${nombre}`, portada(nombre, sub))
+await escribirLaminas(usuario.laminas)
+const grupos = usuario.indice.reduce((g, x) => (x.nivel === 1 ? g.push([x]) : g.at(-1).push(x), g), [])
+const indice = `<nav class="indice"><h1>Contenido</h1><div class="grupo">${grupos
+  .map(
+    (g) =>
+      `<div class="bloque" style="--c:${usuario.COLORES[g[0].rol][0]};--b:${usuario.COLORES[g[0].rol][2]}">${g
+        .map(
+          (x) =>
+            `<a class="n${x.nivel}" href="#${x.ancla}">${x.nivel === 1 && x.numero ? `<i>${x.numero}</i>` : ''}${x.titulo}<span></span></a>`,
+        )
+        .join('')}</div>`,
+  )
+  .join('')}</div></nav>`
+await escribirPdf(
+  'Manual de usuario',
+  paginaHtml(
+    'Manual de usuario de AYNI',
+    portada('Manual de usuario', lema) + indice + usuario.html,
+    `.indice span::after { content: attr(data-p); }${usuario.paginas}`,
+  ),
+)
+const mdUsuario = join(temporal, 'usuario.md')
+writeFileSync(mdUsuario, usuario.word)
+escribirWord('Manual de usuario', mdUsuario, false)
+console.log('Manual de usuario: .docx y .pdf listos')
+
+for (const [nombre, cuerpo, sub, extra] of conPandoc) {
+  const md = join(temporal, `${nombre}.md`)
+  writeFileSync(md, cuerpo)
+  escribirWord(nombre, md, true)
+  const suelto = join(temporal, `${nombre}-cuerpo.html`)
+  pandoc([md, ...LECTOR, ...INDICE, '--number-sections', '--standalone', '-M', `pagetitle=${nombre}`, '-o', suelto])
+  const interior = readFileSync(suelto, 'utf8').match(/<body>([\s\S]*)<\/body>/)[1]
+  await escribirPdf(nombre, paginaHtml(`${nombre} de AYNI`, portada(nombre, sub) + interior, CSS_PANDOC + extra))
   console.log(`${nombre}: .docx y .pdf listos`)
 }
 await navegador.close()
 rmSync(temporal, { recursive: true, force: true })
-if (faltan.size)
-  console.warn(
-    `Aviso: ${faltan.size} capturas pendientes (scripts/equipo/capturas.ps1): ${[...faltan].sort().join(', ')}`,
-  )
