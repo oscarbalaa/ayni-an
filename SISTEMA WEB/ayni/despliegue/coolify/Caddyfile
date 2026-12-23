@@ -1,0 +1,45 @@
+{
+	auto_https off
+	admin off
+	servers {
+		# El proxy de Coolify llega por la red privada de Docker
+		trusted_proxies static private_ranges
+		trusted_proxies_strict
+	}
+}
+
+:80 {
+	encode gzip
+	request_body {
+		max_size 12MB
+	}
+
+	# Base de datos: una contraseña aquí y otra en PostgreSQL
+	redir /bd /bd/
+	handle_path /bd/* {
+		basic_auth {
+			docente {$DOCENTE_HASH}
+		}
+		reverse_proxy adminer:8080
+	}
+
+	# C�digo de AYNI: solo ver y descargar
+	redir /codigo /codigo/
+	handle_path /codigo/* {
+		basic_auth {
+			docente {$DOCENTE_HASH}
+		}
+		root * /srv/codigo
+		@texto not path *.png *.jpg *.webp *.svg *.ico *.woff2 *.gz */
+		header @texto Content-Type "text/plain; charset=utf-8"
+		file_server browse {
+			index sin-portada
+		}
+	}
+
+	handle {
+		reverse_proxy app:80 {
+			header_up X-Forwarded-For {client_ip}
+		}
+	}
+}

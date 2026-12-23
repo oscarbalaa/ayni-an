@@ -1,0 +1,102 @@
+# AYNI - versión web en un servidor con Coolify que ya aloja otros sistemas.
+# No publica puertos: Coolify envía el dominio al servicio "entrada" (puerto 80) y pone el HTTPS.
+services:
+  bd:
+    image: postgres:18
+    restart: unless-stopped
+    init: true
+    command: ["postgres", "-c", "shared_buffers=256MB", "-c", "max_connections=60", "-c", "random_page_cost=1.1"]
+    environment:
+      POSTGRES_DB: ayni
+      POSTGRES_USER: ayni
+      POSTGRES_PASSWORD: ${AYNI_BD_CLAVE:?}
+      TZ: America/Lima
+      PGTZ: America/Lima
+    volumes:
+      - ayni-pg:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -q -h 127.0.0.1 -U ayni -d ayni"]
+      interval: 10s
+      timeout: 20s
+      retries: 30
+      start_period: 30s
+    mem_limit: 900m
+
+  ia:
+    build: { context: servicios, dockerfile: ia/Dockerfile }
+    restart: unless-stopped
+    environment:
+      AYNI_CLAVE_INTERNA: ${AYNI_CLAVE_INTERNA:?}
+    mem_limit: 300m
+
+  archivos:
+    build: { context: servicios, dockerfile: archivos/Dockerfile }
+    restart: unless-stopped
+    environment:
+      AYNI_CLAVE_INTERNA: ${AYNI_CLAVE_INTERNA:?}
+    volumes:
+      - ayni-objetos:/datos
+    mem_limit: 300m
+
+  app:
+    build: { context: ., dockerfile: docker/app/Dockerfile, target: produccion }
+    restart: unless-stopped
+    depends_on:
+      bd: { condition: service_healthy }
+      ia: { condition: service_healthy }
+      archivos: { condition: service_healthy }
+    environment:
+      APP_NAME: AYNI
+      APP_ENV: production
+      APP_KEY: ${AYNI_APP_KEY:?}
+      APP_DEBUG: "false"
+      APP_URL: https://${AYNI_DOMINIO:?}
+      LOG_CHANNEL: stderr
+      LOG_LEVEL: info
+      AYNI_MODO: web
+      AYNI_URL_IA: http://ia:8080
+      AYNI_URL_ARCHIVOS: http://archivos:8080
+      AYNI_CLAVE_INTERNA: ${AYNI_CLAVE_INTERNA:?}
+      # "entrada" es el único que llega a este contenedor
+      AYNI_PROXIES_CONFIABLES: REMOTE_ADDR
+      DB_CONNECTION: pgsql
+      DB_HOST: bd
+      DB_PORT: "5432"
+      DB_DATABASE: ayni
+      DB_USERNAME: ayni
+      DB_PASSWORD: ${AYNI_BD_CLAVE:?}
+      CACHE_DRIVER: file
+      SESSION_DRIVER: file
+      SESSION_LIFETIME: "60"
+      QUEUE_CONNECTION: sync
+      MAIL_MAILER: smtp
+      MAIL_HOST: ${CORREO_HOST:-smtp.gmail.com}
+      MAIL_PORT: "587"
+      MAIL_ENCRYPTION: tls
+      MAIL_USERNAME: ${CORREO_USUARIO:-}
+      MAIL_PASSWORD: ${CORREO_CLAVE:-}
+      MAIL_FROM_ADDRESS: ${CORREO_USUARIO:-no-responder@ayni.example}
+      MAIL_FROM_NAME: AYNI
+    volumes:
+      - ayni-archivos:/var/www/ayni/backend/storage/app
+    mem_limit: 900m
+
+  adminer:
+    build: { context: despliegue/coolify, dockerfile: adminer.Dockerfile }
+    restart: unless-stopped
+    mem_limit: 150m
+
+  # Reparte el dominio: AYNI, /bd (Adminer) y /codigo (solo lectura)
+  entrada:
+    build: { context: ., dockerfile: despliegue/coolify/entrada.Dockerfile }
+    restart: unless-stopped
+    depends_on: [app, adminer]
+    expose: ["80"]
+    environment:
+      DOCENTE_CLAVE: ${DOCENTE_CLAVE:?}
+    mem_limit: 100m
+
+volumes:
+  ayni-pg:
+  ayni-objetos:
+  ayni-archivos:
