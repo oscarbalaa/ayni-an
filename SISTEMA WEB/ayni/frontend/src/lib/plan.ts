@@ -46,6 +46,8 @@ export type Compra = {
   vigencia_desde: string | null
   vigencia_hasta: string | null
   renovacion: boolean
+  /** El colegio nuevo espera que lo acepten */
+  por_aprobar?: boolean
 }
 
 export const usePlanes = () =>

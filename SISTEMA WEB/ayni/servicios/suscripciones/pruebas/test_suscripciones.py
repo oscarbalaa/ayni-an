@@ -7,11 +7,13 @@ import os
 import re
 from datetime import timedelta
 
+import boto3
 import psycopg
 import pytest
 from app import main
 from fastapi import HTTPException
 from fastapi.testclient import TestClient
+from moto import mock_aws
 
 assert "pruebas" in os.environ.get("DATABASE_URL", ""), "Las pruebas borran datos: usa una base de pruebas"
 api = TestClient(main.app, headers={"X-Ayni-Clave": "clave-de-prueba"})
@@ -23,8 +25,8 @@ PEDIDO = DATOS | {"plan": "academico", "comprobante": "FACTURA", "ruc": "2012345
 def entorno(monkeypatch):
     with main._conexion() as c:
         c.execute("TRUNCATE evento, invitacion, compra, colegio, solicitud RESTART IDENTITY CASCADE")
-    main.correos, main.llamadas = [], []
-    monkeypatch.setattr(main, "_enviar", lambda para, asunto, texto: main.correos.append((para, asunto, texto)))
+    main.correos, main.llamadas, main.enviar_real = [], [], getattr(main, "enviar_real", main._enviar)
+    monkeypatch.setattr(main, "_enviar", lambda para, asunto, texto: main.correos.append((para, asunto, texto)) or True)
     monkeypatch.setattr(main, "_academico", lambda m, ruta, **kw: main.llamadas.append((m, ruta, kw)) or {})
 
 
@@ -72,6 +74,48 @@ def test_exploracion_gratis_con_enlace_de_un_solo_uso():
     # El segundo registro con el mismo correo recibe la misma respuesta, pero no un enlace nuevo
     assert api.post("/v1/registros", json=DATOS).status_code == 202
     assert "token=" not in main.correos[-1][2]
+
+
+def test_un_colegio_nuevo_espera_la_aprobacion(monkeypatch):
+    monkeypatch.setattr(main, "APRUEBA", "dueno@ayni.pe")
+    assert api.post("/v1/registros", json=DATOS).json()["por_aprobar"] is True
+    para, _, texto = main.correos[-1]
+    assert para == "dueno@ayni.pe" and "/aprobar?token=" in texto
+    t = token()
+    # El enlace de aprobación no sirve para activar, ni para pedir otro
+    assert activar(t).status_code == 410 and api.post("/v1/invitaciones/ver", json={"token": t}).status_code == 410
+    api.post("/v1/invitaciones/reenviar", json={"token": t})
+    assert len(main.correos) == 1
+    assert api.post("/v1/invitaciones/ver?aprobar=1", json={"token": t}).json()["correo"] == "direccion@angeles.edu.pe"
+    primero = api.post("/v1/invitaciones/aprobar", json={"token": t}).json()["enlace"].split("token=")[1]
+    r = api.post("/v1/invitaciones/aprobar", json={"token": t}).json()
+    assert r["enviado"] and main.correos[-1][0] == "direccion@angeles.edu.pe"
+    assert activar(primero).status_code == 410
+    assert activar(r["enlace"].split("token=")[1]).status_code == 201
+    assert api.post("/v1/invitaciones/aprobar", json={"token": t}).status_code == 409
+
+
+def test_una_compra_tambien_espera_la_aprobacion(monkeypatch):
+    monkeypatch.setattr(main, "APRUEBA", "dueno@ayni.pe")
+    clave, _ = pagado()
+    assert main.correos[-1][0] == "dueno@ayni.pe"
+    viejo = token()
+    assert api.post(f"/v1/compras/{clave}/invitacion").status_code == 202
+    assert api.post("/v1/invitaciones/aprobar", json={"token": viejo}).status_code == 410
+    assert api.post("/v1/invitaciones/aprobar", json={"token": token()}).status_code == 200
+    assert activar().status_code == 201
+    assert api.get("/v1/colegios/los-angeles").json()["plan"]["plan"] == "academico"
+
+
+def test_envia_con_amazon_ses_y_avisa_si_lo_rechaza(monkeypatch):
+    for k, v in {"AWS_ROL_GOOGLE": "x", "AWS_DEFAULT_REGION": "us-east-1", "MAIL_FROM": "dueno@ayni.pe"}.items():
+        monkeypatch.setenv(k, v)
+    with mock_aws():
+        ses = boto3.client("ses")
+        monkeypatch.setattr(main, "sesion", lambda: boto3)
+        assert main.enviar_real("dueno@ayni.pe", "Año", "¡Hola!") is False
+        ses.verify_email_identity(EmailAddress="dueno@ayni.pe")
+        assert main.enviar_real("dueno@ayni.pe", "Año", "¡Hola!") is True
 
 
 def test_si_el_academico_falla_el_enlace_sigue_sirviendo(monkeypatch):

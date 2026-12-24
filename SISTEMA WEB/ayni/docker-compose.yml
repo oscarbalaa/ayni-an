@@ -167,7 +167,7 @@ services:
       PYTHONDONTWRITEBYTECODE: "1"
       DATABASE_URL: postgresql://${AYNI_BD_USUARIO:-ayni}:${AYNI_BD_CLAVE}@bd:5432/ayni_pruebas
     # Cada servicio en su proceso: los tres tienen un paquete "app"
-    command: ["sh", "-c", "pip install -q pytest httpx 'moto[s3]' -r ia/requirements.txt -r archivos/requirements.txt -r suscripciones/requirements.txt && for s in ia archivos suscripciones; do python -m pytest -q -p no:cacheprovider $$s --junitxml=/reportes/servicio-$$s.xml || exit 1; done"]
+    command: ["sh", "-c", "pip install -q pytest httpx 'moto[s3,ses]' -r ia/requirements.txt -r archivos/requirements.txt -r suscripciones/requirements.txt && for s in ia archivos suscripciones; do python -m pytest -q -p no:cacheprovider $$s --junitxml=/reportes/servicio-$$s.xml || exit 1; done"]
     volumes:
       - ./servicios:/servicios:ro
       - ./reportes/actual:/reportes

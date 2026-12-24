@@ -7,6 +7,9 @@ return [
     // web: un colegio, sin planes. cloud: varios colegios, cada uno en su esquema y con su plan
     'modo' => env('AYNI_MODO', 'web'),
 
+    // Cloud: colegio al que se entra sin escribir su código. Vacío: siempre se pide
+    'colegio_directo' => env('AYNI_COLEGIO_DIRECTO') ?: null,
+
     // Microservicios. Sin dirección, AYNI trabaja solo: riesgo por reglas y archivos en la carpeta local
     'servicios' => [
         'ia' => env('AYNI_URL_IA', ''),

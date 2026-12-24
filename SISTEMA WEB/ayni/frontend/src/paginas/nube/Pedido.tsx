@@ -138,7 +138,9 @@ function Confirmado({ compra: c }: { compra: Compra }) {
       detalle={
         c.renovacion
           ? `Tu plan ${c.plan_nombre} está vigente.`
-          : `Tu plan ${c.plan_nombre} está habilitado. Revisa tu correo para activar el acceso de administrador.`
+          : c.por_aprobar
+            ? 'Recibimos tu solicitud. Al aceptarla, recibirás el enlace para activar el acceso de administrador.'
+            : `Tu plan ${c.plan_nombre} está habilitado. Revisa tu correo para activar el acceso de administrador.`
       }
     >
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
@@ -168,13 +170,13 @@ function Confirmado({ compra: c }: { compra: Compra }) {
               <p className="flex gap-3 rounded-xl bg-exito/8 p-4 text-exito">
                 <Mail className="mt-0.5 size-5 shrink-0" aria-hidden />
                 <span className="min-w-0 break-words">
-                  <strong>Invitación enviada</strong>
+                  <strong>{c.por_aprobar ? 'Solicitud en revisión' : 'Invitación enviada'}</strong>
                   <br />
                   {c.correo}
                 </span>
               </p>
               <Button variante="secundario" className="mt-4" onClick={reenviar} disabled={ocupado}>
-                {ocupado ? 'Enviando…' : 'Reenviar invitación'}
+                {ocupado ? 'Enviando…' : c.por_aprobar ? 'Reenviar solicitud' : 'Reenviar invitación'}
               </Button>
             </>
           )}
@@ -183,8 +185,9 @@ function Confirmado({ compra: c }: { compra: Compra }) {
           <Card>
             <h2 className="text-xl font-extrabold">Activa tu acceso a AYNI</h2>
             <p className="mt-2 text-texto-suave">
-              Hola, {c.administrador.split(' ')[0]}. Abre el correo y pulsa el enlace para crear tu contraseña. Tu
-              usuario es tu correo institucional y tu acceso tiene el rol Administrador.
+              Hola, {c.administrador.split(' ')[0]}. {c.por_aprobar ? 'Cuando aceptemos tu solicitud, abre' : 'Abre'} el
+              correo y pulsa el enlace para crear tu contraseña. Tu usuario es tu correo institucional y tu acceso tiene
+              el rol Administrador.
             </p>
             <p className="mt-3 text-sm text-texto-suave">Enlace personal de un solo uso. Vence en 24 horas.</p>
           </Card>

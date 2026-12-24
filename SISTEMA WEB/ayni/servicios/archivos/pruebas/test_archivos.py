@@ -6,6 +6,7 @@ import boto3
 import pytest
 from app import almacen as almacenes
 from app import main
+from comun import aws
 from fastapi.testclient import TestClient
 from moto import mock_aws
 
@@ -38,7 +39,7 @@ def test_guarda_lee_mide_y_borra():
 
 def test_desde_google_entra_a_s3_con_el_rol(monkeypatch):
     pedidos = []
-    monkeypatch.setattr(almacenes, "_identidad_google", lambda: pedidos.append(1) or "token-de-google")
+    monkeypatch.setattr(aws, "identidad_google", lambda: pedidos.append(1) or "token-de-google")
     monkeypatch.setenv("AWS_ROL_GOOGLE", "arn:aws:iam::123456789012:role/ayni-archivos-google")
     monkeypatch.setenv("AWS_DEFAULT_REGION", "us-east-1")
     # moto pone claves falsas al entrar y las retira al salir: se quitan solo dentro

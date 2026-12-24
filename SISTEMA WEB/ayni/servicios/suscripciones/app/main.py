@@ -14,19 +14,24 @@ from typing import Annotated, Literal
 from uuid import UUID
 
 import httpx
+from botocore.exceptions import BotoCoreError, ClientError
 from fastapi import Depends, HTTPException
 from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 from psycopg_pool import ConnectionPool
 from pydantic import BaseModel, Field, StringConstraints, model_validator
 
+from comun.aws import sesion
 from comun.base import clave_interna, crear_app, registro
 
 LIMA = timezone(timedelta(hours=-5))
 GRACIA = timedelta(days=40)
 PERIODO = timedelta(days=30)
 INVITACION = timedelta(hours=24)
+APROBACION = timedelta(days=15)
 PORTAL = os.environ.get("AYNI_URL_PUBLICA", "http://localhost:5173").rstrip("/")
+# Quién acepta a los colegios nuevos. Vacío: se activan solos con el enlace de su correo
+APRUEBA = os.environ.get("AYNI_CORREO_APROBACION", "")
 ACADEMICO = os.environ.get("AYNI_URL_ACADEMICO", "http://academico").rstrip("/")
 
 bd = ConnectionPool(os.environ.get("DATABASE_URL", ""), min_size=0, max_size=5, open=False, check=ConnectionPool.check_connection, kwargs={"row_factory": dict_row, "options": "-c search_path=plataforma"})
@@ -122,19 +127,24 @@ def _fin_de_periodo(desde: datetime) -> datetime:
     return (desde.astimezone(LIMA) + PERIODO).replace(hour=23, minute=59, second=59, microsecond=0)
 
 
-def _enviar(para: str, asunto: str, texto: str) -> None:
+def _enviar(para: str, asunto: str, texto: str) -> bool:
     """Si el correo falla, el pedido no se pierde: el enlace se puede reenviar."""
     m = EmailMessage()
     m["From"], m["To"], m["Subject"] = os.environ.get("MAIL_FROM", "AYNI <no-responder@ayni.local>"), para, asunto
     m.set_content(texto + "\n\nAYNI · Proyecto académico de la Universidad Nacional del Santa")
     try:
+        if os.environ.get("AWS_ROL_GOOGLE"):
+            sesion().client("ses").send_raw_email(RawMessage={"Data": m.as_bytes()})
+            return True
         with smtplib.SMTP(os.environ.get("MAIL_HOST", "mailpit"), int(os.environ.get("MAIL_PORT", "1025")), timeout=8) as s:
             if os.environ.get("MAIL_USERNAME"):
                 s.starttls()
                 s.login(os.environ["MAIL_USERNAME"], os.environ["MAIL_PASSWORD"])
             s.send_message(m)
-    except (OSError, smtplib.SMTPException) as e:
+        return True
+    except (OSError, smtplib.SMTPException, BotoCoreError, ClientError) as e:
         registro.error("No se pudo enviar un correo", extra={"datos": {"asunto": asunto, "error": type(e).__name__}})
+        return False
 
 
 def _academico(metodo: str, ruta: str, **kw) -> dict:
@@ -155,17 +165,26 @@ def _hash(token: str) -> str:
     return hashlib.sha256(token.encode()).hexdigest()
 
 
-def _invitar(c, institucion, administrador, correo, plan, compra_id=None) -> str:
-    # El enlace nuevo anula los anteriores
-    c.execute("UPDATE invitacion SET vence_en = now() WHERE correo = %s AND usada_en IS NULL AND compra_id IS NOT DISTINCT FROM %s", (correo, compra_id))
+def _invitar(c, institucion, administrador, correo, plan, compra_id=None, por_aprobar=False) -> str:
+    # El enlace nuevo anula los anteriores de su tipo
+    c.execute("UPDATE invitacion SET vence_en = now() WHERE correo = %s AND usada_en IS NULL AND compra_id IS NOT DISTINCT FROM %s AND por_aprobar = %s", (correo, compra_id, por_aprobar))
     token = secrets.token_urlsafe(32)
-    c.execute("INSERT INTO invitacion (token_hash, institucion, administrador, correo, plan, compra_id, vence_en) VALUES (%s, %s, %s, %s, %s, %s, %s)",
-              (_hash(token), institucion, administrador, correo, plan, compra_id, _ahora() + INVITACION))
+    c.execute("INSERT INTO invitacion (token_hash, institucion, administrador, correo, plan, compra_id, vence_en, por_aprobar) VALUES (%s, %s, %s, %s, %s, %s, %s, %s)",
+              (_hash(token), institucion, administrador, correo, plan, compra_id, _ahora() + (APROBACION if por_aprobar else INVITACION), por_aprobar))
     return token
 
 
-def _correo_invitacion(correo: str, administrador: str, institucion: str, token: str) -> None:
-    _enviar(correo, "Activa tu acceso a AYNI", f"Hola, {administrador}.\n\nCrea tu contraseña para administrar el espacio de {institucion}:\n{PORTAL}/activar?token={token}\n\n"
+def _correo_aprobacion(correo: str, administrador: str, institucion: str, token: str) -> None:
+    _enviar(APRUEBA, f"Colegio por aceptar: {' '.join(institucion.split())}", f"{institucion} pidió un espacio en AYNI.\n\nAdministrador: {administrador}\nCorreo: {correo}\n\n"
+            f"Revisa los datos y acepta aquí:\n{PORTAL}/aprobar?token={token}\n\nSi no lo conoces, ignora este mensaje: sin tu aprobación no se crea nada.")
+
+
+def _correo_nuevo(correo: str, administrador: str, institucion: str, token: str) -> None:
+    (_correo_aprobacion if APRUEBA else _correo_invitacion)(correo, administrador, institucion, token)
+
+
+def _correo_invitacion(correo: str, administrador: str, institucion: str, token: str) -> bool:
+    return _enviar(correo, "Activa tu acceso a AYNI", f"Hola, {administrador}.\n\nCrea tu contraseña para administrar el espacio de {institucion}:\n{PORTAL}/activar?token={token}\n\n"
             "Tu usuario es este correo. El enlace es personal, sirve una sola vez y vence en 24 horas.")
 
 
@@ -196,7 +215,7 @@ COMPRA = "SELECT k.*, p.nombre AS plan_nombre FROM compra k JOIN plan p ON p.cod
 
 
 def _ver_compra(k: dict) -> dict:
-    return {c: k[c] for c in ("clave", "pedido", "plan", "plan_nombre", "institucion", "administrador", "correo", "comprobante", "importe", "estado", "vigencia_desde", "vigencia_hasta")} | {"renovacion": k["colegio_id"] is not None}
+    return {c: k[c] for c in ("clave", "pedido", "plan", "plan_nombre", "institucion", "administrador", "correo", "comprobante", "importe", "estado", "vigencia_desde", "vigencia_hasta")} | {"renovacion": k["colegio_id"] is not None, "por_aprobar": bool(APRUEBA)}
 
 
 def _buscar_compra(c, clave: UUID, bloquear=False) -> dict:
@@ -227,19 +246,19 @@ def solicitar(d: Solicitud):
 def registrar(d: Registro):
     with _conexion() as c:
         existe = c.execute("SELECT codigo FROM colegio WHERE correo = %s AND eliminado_en IS NULL", (d.correo,)).fetchone()
-        token = None if existe else _invitar(c, d.institucion, d.administrador, d.correo, "gratis")
+        token = None if existe else _invitar(c, d.institucion, d.administrador, d.correo, "gratis", por_aprobar=bool(APRUEBA))
     if existe:
         _enviar(d.correo, "Ya tienes un espacio en AYNI", f"Tu colegio ya está registrado. Ingresa en {PORTAL}/ingresar/administracion con el código {existe['codigo']}.")
     else:
-        _correo_invitacion(d.correo, d.administrador, d.institucion, token)
+        _correo_nuevo(d.correo, d.administrador, d.institucion, token)
     # La misma respuesta en ambos casos: no revela qué correos tienen cuenta
-    return {"mensaje": "Te enviamos un enlace para verificar tu correo y crear tu contraseña."}
+    return {"mensaje": "Recibimos tu solicitud. Cuando la aceptemos, tendrás tu enlace de acceso." if APRUEBA else "Te enviamos un enlace para verificar tu correo y crear tu contraseña.", "por_aprobar": bool(APRUEBA)}
 
 
 @app.post("/v1/invitaciones/ver", tags=["registro"], summary="Datos de una invitación vigente", dependencies=privado)
-def ver_invitacion(d: Token):
+def ver_invitacion(d: Token, aprobar: bool = False):
     with _conexion() as c:
-        i = c.execute("SELECT i.institucion, i.administrador, i.correo, p.nombre AS plan FROM invitacion i JOIN plan p ON p.codigo = i.plan WHERE token_hash = %s AND usada_en IS NULL AND vence_en > now()", (_hash(d.token),)).fetchone()
+        i = c.execute("SELECT i.institucion, i.administrador, i.correo, p.nombre AS plan FROM invitacion i JOIN plan p ON p.codigo = i.plan WHERE token_hash = %s AND usada_en IS NULL AND vence_en > now() AND por_aprobar = %s", (_hash(d.token), aprobar)).fetchone()
     if not i:
         raise HTTPException(410, "El enlace ya se usó o venció. Pide uno nuevo.")
     return i
@@ -248,18 +267,34 @@ def ver_invitacion(d: Token):
 @app.post("/v1/invitaciones/reenviar", tags=["registro"], summary="Cambiar un enlace vencido por uno nuevo", status_code=202, dependencies=privado)
 def reenviar_invitacion(d: Token):
     with _conexion() as c:
-        i = c.execute("SELECT * FROM invitacion WHERE token_hash = %s AND usada_en IS NULL", (_hash(d.token),)).fetchone()
+        i = c.execute("SELECT * FROM invitacion WHERE token_hash = %s AND usada_en IS NULL AND NOT por_aprobar", (_hash(d.token),)).fetchone()
         token = i and _invitar(c, i["institucion"], i["administrador"], i["correo"], i["plan"], i["compra_id"])
     if token:
         _correo_invitacion(i["correo"], i["administrador"], i["institucion"], token)
     return {"mensaje": "Si el enlace era válido, enviamos uno nuevo al correo institucional."}
 
 
+@app.post("/v1/invitaciones/aprobar", tags=["registro"], summary="Aceptar un colegio y crear su enlace de acceso", dependencies=privado)
+def aprobar(d: Token):
+    """Se puede repetir: mientras el colegio no active su espacio, entrega un enlace nuevo."""
+    with _conexion() as c:
+        i = c.execute("SELECT * FROM invitacion WHERE token_hash = %s AND por_aprobar AND vence_en > now() FOR UPDATE", (_hash(d.token),)).fetchone()
+        if not i:
+            raise HTTPException(410, "El enlace venció o hay una solicitud más nueva de este colegio.")
+        if c.execute("SELECT 1 FROM colegio WHERE correo = %s AND eliminado_en IS NULL", (i["correo"],)).fetchone():
+            raise HTTPException(409, "Este colegio ya activó su espacio.")
+        token = _invitar(c, i["institucion"], i["administrador"], i["correo"], i["plan"], i["compra_id"])
+        _evento(c, None, "COLEGIO_ACEPTADO", invitacion=i["id"])
+    enviado = _correo_invitacion(i["correo"], i["administrador"], i["institucion"], token)
+    # Quien aprueba recibe el enlace por si el correo no llega al colegio
+    return {"institucion": i["institucion"], "correo": i["correo"], "enviado": bool(enviado), "enlace": f"{PORTAL}/activar?token={token}"}
+
+
 @app.post("/v1/invitaciones/activar", tags=["registro"], summary="Crear el espacio del colegio y su administrador", status_code=201, dependencies=privado)
 def activar(d: Activacion):
     with _conexion() as c:
         # La fila queda bloqueada hasta terminar: dos clics no crean dos colegios
-        i = c.execute("SELECT * FROM invitacion WHERE token_hash = %s AND usada_en IS NULL AND vence_en > now() FOR UPDATE", (_hash(d.token),)).fetchone()
+        i = c.execute("SELECT * FROM invitacion WHERE token_hash = %s AND usada_en IS NULL AND vence_en > now() AND NOT por_aprobar FOR UPDATE", (_hash(d.token),)).fetchone()
         if not i:
             raise HTTPException(410, "El enlace ya se usó o venció. Pide uno nuevo.")
         c.execute("SELECT pg_advisory_xact_lock(712027)")
@@ -327,10 +362,10 @@ def pagar(clave: UUID, d: Pago):
                 c.execute("UPDATE colegio SET plan = %s, vence_en = %s, aviso_7 = false, aviso_1 = false WHERE id = %s", (k["plan"], hasta, k["colegio_id"]))
                 _evento(c, k["colegio_id"], "PLAN_PAGADO", plan=k["plan"], pedido=k["pedido"], hasta=hasta)
             else:
-                token = _invitar(c, k["institucion"], k["administrador"], k["correo"], k["plan"], k["id"])
+                token = _invitar(c, k["institucion"], k["administrador"], k["correo"], k["plan"], k["id"], por_aprobar=bool(APRUEBA))
         k = _buscar_compra(c, clave)
     if token:
-        _correo_invitacion(k["correo"], k["administrador"], k["institucion"], token)
+        _correo_nuevo(k["correo"], k["administrador"], k["institucion"], token)
     return _ver_compra(k)
 
 
@@ -340,9 +375,9 @@ def reenviar(clave: UUID):
         k = _buscar_compra(c, clave, bloquear=True)
         if k["estado"] != "PAGADA" or k["colegio_id"]:
             raise HTTPException(409, "Este pedido no tiene una invitación pendiente.")
-        token = _invitar(c, k["institucion"], k["administrador"], k["correo"], k["plan"], k["id"])
-    _correo_invitacion(k["correo"], k["administrador"], k["institucion"], token)
-    return {"mensaje": "Enviamos un enlace nuevo. El anterior ya no sirve."}
+        token = _invitar(c, k["institucion"], k["administrador"], k["correo"], k["plan"], k["id"], por_aprobar=bool(APRUEBA))
+    _correo_nuevo(k["correo"], k["administrador"], k["institucion"], token)
+    return {"mensaje": "Volvimos a enviar tu solicitud." if APRUEBA else "Enviamos un enlace nuevo. El anterior ya no sirve."}
 
 
 # --- Ciclo de vida del colegio ---

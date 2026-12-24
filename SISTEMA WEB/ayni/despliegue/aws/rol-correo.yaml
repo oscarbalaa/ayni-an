@@ -1,0 +1,37 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: AYNI - permiso para que el servicio de suscripciones en Google Cloud envie correos con Amazon SES sin claves guardadas
+
+Parameters:
+  Correo: { Type: String, Description: "Correo que envia. SES le manda un enlace para verificarlo" }
+  CuentaGoogle: { Type: String, AllowedPattern: "[0-9]{15,25}", Description: "uniqueId de la cuenta de servicio ayni-suscripciones en Google Cloud" }
+
+Resources:
+  Remitente:
+    Type: AWS::SES::EmailIdentity
+    Properties: { EmailIdentity: !Ref Correo }
+  Rol:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: ayni-correo-google
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: { Federated: accounts.google.com }
+            Action: "sts:AssumeRoleWithWebIdentity"
+            Condition:
+              StringEquals:
+                "accounts.google.com:sub": !Ref CuentaGoogle
+                "accounts.google.com:oaud": ayni-aws
+      Policies:
+        - PolicyName: correo
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: "ses:SendRawEmail"
+                Resource: "*"
+                Condition: { StringEquals: { "ses:FromAddress": !Ref Correo } }
+
+Outputs:
+  RolArn: { Value: !GetAtt Rol.Arn }

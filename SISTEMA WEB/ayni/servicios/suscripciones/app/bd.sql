@@ -71,6 +71,8 @@ CREATE TABLE IF NOT EXISTS invitacion (
   colegio_id BIGINT REFERENCES colegio,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+ALTER TABLE invitacion ADD COLUMN IF NOT EXISTS por_aprobar BOOLEAN NOT NULL DEFAULT false;
+COMMENT ON COLUMN invitacion.por_aprobar IS 'Enlace para quien acepta al colegio; no sirve para activar';
 COMMENT ON TABLE invitacion IS 'Enlaces de un solo uso para crear la contraseña; solo se guarda el hash';
 
 CREATE TABLE IF NOT EXISTS solicitud (

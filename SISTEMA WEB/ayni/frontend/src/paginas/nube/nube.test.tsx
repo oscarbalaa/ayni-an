@@ -125,6 +125,53 @@ describe('ingreso en Cloud', () => {
   })
 })
 
+describe('colegio directo', () => {
+  it('entra sin pedir el código y permite cambiar de colegio', async () => {
+    fijarPortal({ modo: 'cloud', directo: 'los-andes' })
+    simularApi({ '/institucion': [200, PORTAL] })
+    renderizarEn('/ingresar/docente')
+    expect(await screen.findByLabelText('DNI')).toBeInTheDocument()
+    expect(colegio.leer()).toBe('los-andes')
+    await userEvent.click(screen.getByRole('button', { name: 'Cambiar de colegio' }))
+    expect(await screen.findByLabelText('Código de tu colegio')).toBeInTheDocument()
+  })
+})
+
+describe('aprobación de un colegio', () => {
+  it('avisa que la solicitud queda en revisión', async () => {
+    fijarPortal({ modo: 'cloud' })
+    simularApi({ '/nube/registros': [202, { mensaje: 'x', por_aprobar: true }] })
+    renderizarEn('/explorar')
+    await userEvent.type(await screen.findByLabelText('Nombre de la institución'), 'Los Andes')
+    await userEvent.type(screen.getByLabelText('Nombre del administrador'), 'Carlos Medina')
+    await userEvent.type(screen.getByLabelText('Correo institucional'), 'direccion@losandes.edu.pe')
+    await userEvent.click(screen.getByRole('checkbox'))
+    await userEvent.click(screen.getByRole('button', { name: 'Solicitar mi espacio' }))
+    expect(await screen.findByRole('heading', { name: 'Recibimos tu solicitud' })).toBeInTheDocument()
+  })
+
+  it('abrir el enlace no acepta nada; al pulsar entrega el enlace del colegio', async () => {
+    fijarPortal({ modo: 'cloud' })
+    const enlace = 'http://localhost/activar?token=abc'
+    const fetch = simularApi({
+      'POST /nube/aprobaciones/ver': [
+        200,
+        { institucion: 'Los Andes', administrador: 'Carlos', correo: 'a@losandes.edu.pe', plan: 'Académico' },
+      ],
+      'POST /nube/aprobaciones': [
+        200,
+        { institucion: 'Los Andes', correo: 'a@losandes.edu.pe', enviado: false, enlace },
+      ],
+    })
+    renderizarEn(`/aprobar?token=${'t'.repeat(40)}`)
+    const boton = await screen.findByRole('button', { name: 'Aceptar colegio' })
+    expect(fetch.mock.calls.filter(([u]) => String(u).endsWith('/nube/aprobaciones'))).toHaveLength(0)
+    await userEvent.click(boton)
+    expect(await screen.findByLabelText('Enlace de acceso')).toHaveValue(enlace)
+    expect(screen.getByText(/No se pudo enviar el correo/)).toBeInTheDocument()
+  })
+})
+
 describe('landing', () => {
   it('en Cloud muestra los planes con sus precios', async () => {
     fijarPortal({ modo: 'cloud' })

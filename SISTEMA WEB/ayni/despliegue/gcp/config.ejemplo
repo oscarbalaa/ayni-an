@@ -18,8 +18,16 @@ S3_BUCKET=
 CORREO_HOST=smtp.gmail.com
 CORREO_USUARIO=
 CORREO_CLAVE=
+# Quién acepta a los colegios nuevos; vacío = se activan con el enlace de su correo
+CORREO_APROBACION=
+# Enviar con Amazon SES en vez de SMTP: rol creado con despliegue/aws/rol-correo.yaml y remitente verificado en SES
+AWS_ROL_CORREO=
+CORREO_REMITENTE=
 # Quién recibe las alertas de Cloud Monitoring
 CORREO_ALERTAS=
 
 # Contraseña inicial de las cuentas del colegio piloto. Se puede borrar tras el primer despliegue
 CLAVE_PILOTO=
+# Colegio al que se entra sin escribir su código (también se carga con datos sintéticos)
+COLEGIO_DIRECTO=
+COLEGIO_DIRECTO_NOMBRE=

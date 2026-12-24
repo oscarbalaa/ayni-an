@@ -1,7 +1,8 @@
-import { useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { LogoColegio } from '@/components/LogoColegio'
 import { Button } from '@/components/ui/button'
 import { Campo } from '@/components/ui/campo'
+import { Cargando } from '@/components/ui/estados'
 import type { ErrorApi } from '@/lib/api'
 import { elegirColegio, usePortal } from '@/lib/portal'
 import { colegio } from '@/lib/sesion'
@@ -10,6 +11,11 @@ import { filtros } from '@/lib/validaciones'
 /** Cloud: antes de ingresar se elige el colegio con su código. En la versión web solo muestra cuál es. */
 export function ConColegio({ children }: { children: ReactNode }) {
   const portal = usePortal()
+  const directo = portal.modo === 'cloud' && !portal.codigo && portal.directo
+  useEffect(() => {
+    if (directo) elegirColegio(directo).catch(() => elegirColegio(null))
+  }, [directo])
+  if (directo) return <Cargando texto="Abriendo tu colegio…" />
   if (portal.modo === 'cloud' && !portal.codigo) return <PedirCodigo />
   return (
     <>

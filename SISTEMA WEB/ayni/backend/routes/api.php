@@ -47,6 +47,8 @@ Route::prefix('v1')->group(function () {
         Route::post('registros', [SuscripcionController::class, 'registrar'])->name('registros');
         Route::post('invitaciones/ver', [SuscripcionController::class, 'invitacion'])->name('invitaciones.ver');
         Route::post('invitaciones/reenviar', [SuscripcionController::class, 'otraInvitacion'])->name('invitaciones.reenviar');
+        Route::post('aprobaciones/ver', [SuscripcionController::class, 'porAprobar'])->name('aprobaciones.ver');
+        Route::post('aprobaciones', [SuscripcionController::class, 'aprobar'])->name('aprobaciones');
         Route::post('invitaciones/activar', [SuscripcionController::class, 'activar'])->name('invitaciones.activar');
         Route::post('compras', [SuscripcionController::class, 'comprar'])->name('compras');
         Route::get('compras/{clave}', [SuscripcionController::class, 'compra'])->whereUuid('clave')->name('compras.show');

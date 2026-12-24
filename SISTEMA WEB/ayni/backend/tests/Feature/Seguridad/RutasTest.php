@@ -56,6 +56,8 @@ it('sin sesión, toda ruta protegida responde 401 y solo quedan abiertas las pú
         'POST /api/v1/captcha',
         // Entre servicios: 404 en la versión web y con clave en Cloud
         'POST /api/v1/interno/colegios',
+        'POST /api/v1/nube/aprobaciones',
+        'POST /api/v1/nube/aprobaciones/ver',
         'POST /api/v1/nube/compras',
         'POST /api/v1/nube/compras/1/invitacion',
         'POST /api/v1/nube/compras/1/pago-simulado',

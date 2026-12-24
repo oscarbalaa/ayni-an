@@ -75,6 +75,12 @@ it('repetir el alta del mismo colegio no duplica nada; con otro correo se rechaz
     $this->postJson('/api/v1/interno/colegios', ['codigo' => $this->a, 'nombre' => 'Otro', 'administrador' => 'X Y', 'correo' => 'otro@b.pe', 'contrasena' => 'Clave#Segura2026'], CLAVE)->assertConflict();
 });
 
+it('informa el colegio al que se entra sin escribir su código', function () {
+    $this->getJson('/api/v1/institucion')->assertOk()->assertJsonPath('directo', null);
+    config(['ayni.colegio_directo' => $this->a]);
+    $this->getJson('/api/v1/institucion')->assertOk()->assertJsonPath('directo', $this->a);
+});
+
 it('las rutas internas exigen la clave', function () {
     $this->postJson('/api/v1/interno/colegios', [], ['X-Ayni-Clave' => 'otra'])->assertUnauthorized();
     $this->deleteJson("/api/v1/interno/colegios/{$this->a}")->assertUnauthorized();

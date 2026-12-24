@@ -12,9 +12,9 @@ import { AvisoFormulario } from '../publicas/PantallaAcceso'
 import { Acepto } from './Acepto'
 import { Marco } from './Marco'
 
-// Exploración gratis (pantalla 10): el enlace para crear la contraseña llega al correo
+// Exploración gratis (pantalla 10): el enlace para crear la contraseña llega al correo, o a quien acepta la solicitud
 export default function Registro() {
-  const [enviado, setEnviado] = useState<string | null>(null)
+  const [enviado, setEnviado] = useState<{ correo: string; por_aprobar: boolean } | null>(null)
   const [aviso, setAviso] = useState<string | null>(null)
   const {
     register,
@@ -28,8 +28,8 @@ export default function Registro() {
   const guardar = handleSubmit(async (d) => {
     setAviso(null)
     try {
-      await enviar('/nube/registros', d)
-      setEnviado(d.correo)
+      const r = await enviar<{ por_aprobar: boolean }>('/nube/registros', d)
+      setEnviado({ correo: d.correo, por_aprobar: r.por_aprobar })
     } catch (e) {
       setAviso(marcarErrores(e, setError, Object.keys(d)))
     }
@@ -48,11 +48,20 @@ export default function Registro() {
               <span className="grid size-14 place-items-center rounded-xl bg-exito/10 text-exito">
                 <MailCheck className="size-7" aria-hidden />
               </span>
-              <h2 className="text-2xl font-extrabold">Revisa tu correo</h2>
-              <p className="text-texto-suave">
-                Enviamos un enlace a <strong className="text-texto">{enviado}</strong> para verificar tu correo y crear
-                tu contraseña. Vence en 24 horas y sirve una sola vez.
-              </p>
+              <h2 className="text-2xl font-extrabold">
+                {enviado.por_aprobar ? 'Recibimos tu solicitud' : 'Revisa tu correo'}
+              </h2>
+              {enviado.por_aprobar ? (
+                <p className="text-texto-suave">
+                  La revisaremos y, al aceptarla, recibirás el enlace para crear tu contraseña. Tu usuario de
+                  administrador será <strong className="text-texto">{enviado.correo}</strong>.
+                </p>
+              ) : (
+                <p className="text-texto-suave">
+                  Enviamos un enlace a <strong className="text-texto">{enviado.correo}</strong> para verificar tu correo
+                  y crear tu contraseña. Vence en 24 horas y sirve una sola vez.
+                </p>
+              )}
               <Button variante="secundario" onClick={() => setEnviado(null)}>
                 Usar otro correo
               </Button>
@@ -85,7 +94,7 @@ export default function Registro() {
               />
               <Acepto error={errors.acepto?.message} {...register('acepto')} />
               <Button type="submit" tamano="grande" disabled={isSubmitting}>
-                {isSubmitting ? 'Enviando…' : 'Enviarme el enlace de acceso'}
+                {isSubmitting ? 'Enviando…' : 'Solicitar mi espacio'}
               </Button>
             </form>
           )}

@@ -74,6 +74,17 @@ class SuscripcionController extends Controller
         return self::reenviar('POST', 'invitaciones/reenviar', self::validar($r, ['token' => ['required', 'string', 'between:20,100']]));
     }
 
+    /** Lo abre quien acepta a los colegios nuevos, desde el enlace de su correo */
+    public function porAprobar(Request $r): JsonResponse
+    {
+        return self::reenviar('POST', 'invitaciones/ver?aprobar=1', self::validar($r, ['token' => ['required', 'string', 'between:20,100']]));
+    }
+
+    public function aprobar(Request $r): JsonResponse
+    {
+        return self::reenviar('POST', 'invitaciones/aprobar', self::validar($r, ['token' => ['required', 'string', 'between:20,100']]));
+    }
+
     public function activar(Request $r): JsonResponse
     {
         $d = self::validar($r, ['token' => ['required', 'string', 'between:20,100'], 'contrasena' => ['min:12', ...Acceso::reglasContrasena('ADMIN', ''), 'confirmed']]);

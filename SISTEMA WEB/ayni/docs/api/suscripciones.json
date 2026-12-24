@@ -198,6 +198,16 @@
         "operationId": "ver_invitacion_v1_invitaciones_ver_post",
         "parameters": [
           {
+            "name": "aprobar",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Aprobar"
+            }
+          },
+          {
             "name": "x-ayni-clave",
             "in": "header",
             "required": false,
@@ -271,6 +281,58 @@
         },
         "responses": {
           "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/invitaciones/aprobar": {
+      "post": {
+        "tags": [
+          "registro"
+        ],
+        "summary": "Aceptar un colegio y crear su enlace de acceso",
+        "description": "Se puede repetir: mientras el colegio no active su espacio, entrega un enlace nuevo.",
+        "operationId": "aprobar_v1_invitaciones_aprobar_post",
+        "parameters": [
+          {
+            "name": "x-ayni-clave",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "X-Ayni-Clave"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Token"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
             "description": "Successful Response",
             "content": {
               "application/json": {

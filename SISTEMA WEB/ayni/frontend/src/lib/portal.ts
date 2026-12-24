@@ -15,6 +15,8 @@ export type Portal = {
   mision: string | null
   idioma: Idioma
   logo: number | null
+  /** Cloud: colegio al que se entra sin escribir su código */
+  directo?: string | null
   /** false hasta que responde el servidor */
   listo: boolean
 }

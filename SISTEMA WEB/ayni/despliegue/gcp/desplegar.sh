@@ -85,11 +85,11 @@ desplegar ayni-ia ia --port 8080 --memory 512Mi --no-allow-unauthenticated --ser
     --set-secrets AYNI_CLAVE_INTERNA=ayni-clave-interna:latest
 desplegar ayni-suscripciones suscripciones --port 8080 --memory 512Mi --no-allow-unauthenticated --service-account "ayni-suscripciones@$PROYECTO.iam.gserviceaccount.com" \
     --add-cloudsql-instances "$INSTANCIA" \
-    --set-env-vars "AYNI_URL_PUBLICA=$(url ayni),AYNI_URL_ACADEMICO=$(url ayni),AYNI_PAGO_SIMULADO=1,MAIL_FROM=${CORREO_USUARIO:-no-responder@ayni.example},$CORREO" \
+    --set-env-vars "AYNI_URL_PUBLICA=$(url ayni),AYNI_URL_ACADEMICO=$(url ayni),AYNI_PAGO_SIMULADO=1,AYNI_CORREO_APROBACION=${CORREO_APROBACION:-},MAIL_FROM=${CORREO_REMITENTE:-${CORREO_USUARIO:-no-responder@ayni.example}},AWS_ROL_GOOGLE=${AWS_ROL_CORREO:-},AWS_DEFAULT_REGION=us-east-1,$CORREO" \
     --set-secrets AYNI_CLAVE_INTERNA=ayni-clave-interna:latest,DATABASE_URL=ayni-bd-url:latest,MAIL_PASSWORD=ayni-correo-clave:latest
 
 ENTORNO="APP_NAME=AYNI,APP_ENV=production,APP_DEBUG=false,APP_URL=$(url ayni),LOG_CHANNEL=stderr,LOG_LEVEL=info"
-ENTORNO+=",AYNI_MODO=cloud,AYNI_URL_IA=$(url ayni-ia),AYNI_URL_SUSCRIPCIONES=$(url ayni-suscripciones),AYNI_URL_ARCHIVOS=$ARCHIVOS_URL"
+ENTORNO+=",AYNI_MODO=cloud,AYNI_COLEGIO_DIRECTO=${COLEGIO_DIRECTO:-},AYNI_URL_IA=$(url ayni-ia),AYNI_URL_SUSCRIPCIONES=$(url ayni-suscripciones),AYNI_URL_ARCHIVOS=$ARCHIVOS_URL"
 ENTORNO+=",AYNI_ARCHIVO_MAX_MB=4,AYNI_PROXIES_CONFIABLES=REMOTE_ADDR"
 ENTORNO+=",DB_CONNECTION=pgsql,DB_HOST=/cloudsql/$INSTANCIA,DB_PORT=5432,DB_DATABASE=ayni,DB_USERNAME=ayni,DB_SCHEMA=public"
 ENTORNO+=",MAIL_MAILER=smtp,MAIL_ENCRYPTION=tls,MAIL_FROM_ADDRESS=${CORREO_USUARIO:-no-responder@ayni.example},MAIL_FROM_NAME=AYNI,$CORREO"
@@ -130,6 +130,9 @@ desplegar ayni academico --port 80 --memory 512Mi --concurrency 40 --min-instanc
 if [ -n "${CLAVE_PILOTO:-}" ]; then
     paso 'Colegio de demostración (datos sintéticos)'
     trabajo ayni-piloto "ayni:cargar-colegio,--colegio=demo,--clave=$CLAVE_PILOTO,--correo=${CORREO_USUARIO:-direccion@colegio.example}"
+    if [ -n "${COLEGIO_DIRECTO:-}" ]; then
+        trabajo ayni-piloto "ayni:cargar-colegio,--colegio=$COLEGIO_DIRECTO,--nombre=${COLEGIO_DIRECTO_NOMBRE:?},--clave=$CLAVE_PILOTO"
+    fi
 fi
 
 paso 'Tarea diaria (Cloud Scheduler)'

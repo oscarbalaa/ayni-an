@@ -10775,6 +10775,104 @@
                 ]
             }
         },
+        "/api/v1/nube/aprobaciones": {
+            "post": {
+                "tags": [
+                    "nube"
+                ],
+                "operationId": "nube.aprobaciones.post",
+                "summary": "Aprobar (suscripcion)",
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/Colegio"
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "token": {
+                                        "type": "string",
+                                        "minLength": 20,
+                                        "maxLength": 100
+                                    }
+                                },
+                                "required": [
+                                    "token"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "2XX": {
+                        "description": "Correcto"
+                    },
+                    "422": {
+                        "description": "Datos no válidos",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/nube/aprobaciones/ver": {
+            "post": {
+                "tags": [
+                    "nube"
+                ],
+                "operationId": "nube.aprobaciones.ver.post",
+                "summary": "Por aprobar (suscripcion)",
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/Colegio"
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "token": {
+                                        "type": "string",
+                                        "minLength": 20,
+                                        "maxLength": 100
+                                    }
+                                },
+                                "required": [
+                                    "token"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "2XX": {
+                        "description": "Correcto"
+                    },
+                    "422": {
+                        "description": "Datos no válidos",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/nube/compras": {
             "post": {
                 "tags": [

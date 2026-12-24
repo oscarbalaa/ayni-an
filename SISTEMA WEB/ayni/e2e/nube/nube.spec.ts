@@ -75,7 +75,7 @@ test.describe('recorrido completo', () => {
     await page.getByLabel('Correo institucional').fill(correo)
     await page.getByRole('checkbox').check()
     await capturar(page, '61-cloud-registro')
-    await page.getByRole('button', { name: 'Enviarme el enlace de acceso' }).click()
+    await page.getByRole('button', { name: 'Solicitar mi espacio' }).click()
     await expect(page.getByRole('heading', { name: 'Revisa tu correo' })).toBeVisible()
 
     const ruta = await enlace(request, correo)

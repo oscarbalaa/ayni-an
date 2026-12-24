@@ -18,7 +18,7 @@ class PortalController extends Controller
     public function show(): JsonResponse
     {
         if (! Colegio::listo()) {
-            return $this->json(['modo' => 'cloud', 'codigo' => null, 'nombre' => null, 'direccion' => null, 'telefono' => null, 'correo' => null, 'mision' => null, 'idioma' => 'es', 'logo' => null]);
+            return $this->json(['modo' => 'cloud', 'codigo' => null, 'nombre' => null, 'direccion' => null, 'telefono' => null, 'correo' => null, 'mision' => null, 'idioma' => 'es', 'logo' => null, 'directo' => config('ayni.colegio_directo')]);
         }
         $i = DB::table('institucion')->first(['nombre', 'direccion', 'telefono', 'correo', 'mision', 'idioma', 'logo_id']);
 

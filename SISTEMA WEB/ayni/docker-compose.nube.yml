@@ -17,6 +17,7 @@ services:
       AYNI_URL_PUBLICA: http://localhost:${AYNI_PUERTO_WEB:-5174}
       AYNI_URL_ACADEMICO: http://app
       AYNI_PAGO_SIMULADO: "1"
+      AYNI_CORREO_APROBACION: ${AYNI_CORREO_APROBACION:-}
       DATABASE_URL: postgresql://${AYNI_BD_USUARIO:-ayni}:${AYNI_BD_CLAVE}@bd:5432/${AYNI_BD_NOMBRE:-ayni}
       MAIL_HOST: mailpit
       MAIL_PORT: "1025"
@@ -24,4 +25,5 @@ services:
   app:
     environment:
       AYNI_MODO: cloud
+      AYNI_COLEGIO_DIRECTO: ${AYNI_COLEGIO_DIRECTO:-}
       AYNI_URL_SUSCRIPCIONES: http://suscripciones:8080

@@ -4,6 +4,7 @@ import { Cargando } from '@/components/ui/estados'
 import { EXTRAS, ROLES, type Rol } from '@/layout/roles'
 import {
   Activar,
+  Aprobar,
   Actividades,
   Alertas,
   Asistencia,
@@ -112,6 +113,7 @@ export const rutas: RouteObject[] = [
   { path: '/comprar/:plan', element: <SoloCloud>{cargar(<Comprar />)}</SoloCloud> },
   { path: '/pago/:clave', element: <SoloCloud>{cargar(<Pago />)}</SoloCloud> },
   { path: '/pedido/:clave', element: <SoloCloud>{cargar(<Pedido />)}</SoloCloud> },
+  { path: '/aprobar', element: <SoloCloud>{cargar(<Aprobar />)}</SoloCloud> },
   { path: '/activar', element: <SoloCloud>{cargar(<Activar />)}</SoloCloud> },
   { path: '/contacto', element: <SoloCloud>{cargar(<Solicitud />)}</SoloCloud> },
   { path: '/condiciones', element: cargar(<Condiciones />) },
