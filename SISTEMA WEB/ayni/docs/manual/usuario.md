@@ -635,10 +635,10 @@ Aprenderás: a elegir un plan; a probar gratis; a activar tu espacio; a entrar c
 AYNI Cloud trabaja con dos nubes a la vez: el sistema está en Google Cloud y los archivos que subes se guardan en Amazon S3. Tú entras por una sola dirección. Allí puedes visitar el **Colegio Demo AYNI**, con 535 estudiantes ficticios:
 
 1. Abre https://ayni-642956566479.us-central1.run.app/ingresar?colegio=demo.
-2. Si AYNI te pide el código del colegio, escribe `demo`.
+2. La página abre directamente la I. E. P. El Señor es mi Pastor. Para visitar el Colegio Demo AYNI, pulsa Cambiar de colegio y escribe `demo`.
 3. Elige tu puerta y entra con una cuenta de demostración. Están en **Cuentas para practicar**, al final del manual.
 
-> Nota: En esta dirección de demostración el envío de correos todavía no está configurado. Puedes recorrer los planes y el pago simulado, pero no llegará el enlace para activar un colegio nuevo ni el de recuperar la contraseña.
+> Nota: Cuando un colegio pide su espacio, la solicitud llega al administrador de AYNI. Al aceptarla se genera el enlace para crear la contraseña. En esta dirección de demostración todavía no llega el correo para recuperar la contraseña.
 
 ## Elige un plan
 
@@ -705,7 +705,7 @@ P: «El código de verificación no es correcto o ya venció»
 R: Copia las letras de la imagen nueva.
 
 P: No me llega el correo para recuperar mi contraseña
-R: Mira en correo no deseado. Si no aparece en unos minutos, tal vez tu cuenta no tiene correo: pide ayuda a la administración. En las direcciones de demostración el correo no está configurado y el mensaje no llega.
+R: Mira en correo no deseado. Si no aparece en unos minutos, tal vez tu cuenta no tiene correo: pide ayuda a la administración. En las direcciones de demostración, el correo para recuperar la contraseña no está configurado y no llega.
 
 P: Me saca a cada rato
 R: La sesión se cierra tras una hora sin uso, o si cambiaste tu contraseña en otro equipo.

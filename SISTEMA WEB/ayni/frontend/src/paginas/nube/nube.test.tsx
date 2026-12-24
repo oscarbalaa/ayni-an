@@ -99,6 +99,18 @@ describe('portal del colegio', () => {
     expect(colegio.leer()).toBeNull()
   })
 
+  it('un corte del servidor no se muestra como página inexistente', async () => {
+    let veces = 0
+    simularApi({ '/institucion': () => (++veces < 2 ? [500, {}] : [200, { modo: 'cloud' }]) })
+    await act(async () => void (await cargarPortal()))
+    expect(veces).toBe(2)
+
+    fijarPortal({ fallo: true })
+    renderizarEn('/activar?token=' + 'a'.repeat(30))
+    expect(await screen.findByRole('button', { name: 'Reintentar' })).toBeInTheDocument()
+    expect(screen.queryByText('Esta página no existe')).not.toBeInTheDocument()
+  })
+
   it('traduce el ingreso al idioma del colegio', async () => {
     fijarPortal({ ...PORTAL, idioma: 'en' })
     simularApi({})

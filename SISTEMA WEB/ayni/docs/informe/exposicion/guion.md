@@ -23,7 +23,7 @@ El texto completo de cada diapositiva está en las notas de `AYNI_Exposicion_Fin
 
 1. `MINIMO=1` en `.env.gcp` y volver a desplegar, para que Cloud Run no arranque en frío.
 2. Abrir en la laptop, ya con la sesión iniciada: docente y administrador de la versión web, la portada Cloud, el Colegio Demo AYNI, el correo, el panel de monitoreo, la consola de Google Cloud y la carpeta del bucket en Amazon S3. Entrar una vez con cada cuenta, para confirmar las claves.
-3. Probar que el logo sube en el Colegio Demo AYNI y que aparece en S3, dentro de `c_demo`. El correo de la versión publicada no está configurado: el enlace para activar un colegio nuevo no llega.
+3. Probar que el logo sube en el Colegio Demo AYNI y que aparece en S3, dentro de `c_demo`. Las solicitudes de colegios nuevos llegan al correo del administrador de AYNI; revisar también Spam. Amazon SES está en modo de prueba, así que a otros correos el enlace se les comparte desde la página de aprobación.
 4. Recalcular el riesgo una vez en cada versión.
 5. Copiar en un bloc de notas los datos de la compra. RUC de prueba: `20123456789`.
 6. Desactivar las notificaciones y conectar el cargador.

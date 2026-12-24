@@ -17,6 +17,8 @@ export type Portal = {
   logo: number | null
   /** Cloud: colegio al que se entra sin escribir su código */
   directo?: string | null
+  /** El servidor no respondió: no se sabe si es web o Cloud */
+  fallo?: boolean
   /** false hasta que responde el servidor */
   listo: boolean
 }
@@ -45,7 +47,7 @@ export function fijarPortal(portal: Partial<Portal>) {
 }
 
 /** Pide los datos del colegio. En Cloud, sin código elegido, solo se sabe que hay planes. */
-export async function cargarPortal(): Promise<Portal> {
+export async function cargarPortal(intentos = 3): Promise<Portal> {
   try {
     fijarPortal(await pedir<Portal>('/institucion'))
   } catch (e) {
@@ -58,7 +60,11 @@ export async function cargarPortal(): Promise<Portal> {
       // El código guardado ya no existe: se vuelve a preguntar
       colegio.guardar(null)
       return cargarPortal()
-    } else fijarPortal(actual)
+    } else if (intentos > 1 && !(error.estado >= 400 && error.estado < 500)) {
+      // Un corte pasajero del servidor no debe parecer una página que no existe
+      await new Promise((seguir) => setTimeout(seguir, 1500))
+      return cargarPortal(intentos - 1)
+    } else fijarPortal({ ...actual, fallo: true })
   }
   return actual
 }
