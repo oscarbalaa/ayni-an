@@ -1,5 +1,6 @@
 # AYNI - versión web en un servidor con Coolify que ya aloja otros sistemas.
 # No publica puertos: Coolify envía el dominio al servicio "entrada" (puerto 80) y pone el HTTPS.
+# Está en la raíz porque Coolify no acepta espacios en el directorio base.
 services:
   bd:
     image: postgres:18
@@ -23,14 +24,14 @@ services:
     mem_limit: 900m
 
   ia:
-    build: { context: servicios, dockerfile: ia/Dockerfile }
+    build: { context: "./SISTEMA WEB/ayni/servicios", dockerfile: ia/Dockerfile }
     restart: unless-stopped
     environment:
       AYNI_CLAVE_INTERNA: ${AYNI_CLAVE_INTERNA:?}
     mem_limit: 300m
 
   archivos:
-    build: { context: servicios, dockerfile: archivos/Dockerfile }
+    build: { context: "./SISTEMA WEB/ayni/servicios", dockerfile: archivos/Dockerfile }
     restart: unless-stopped
     environment:
       AYNI_CLAVE_INTERNA: ${AYNI_CLAVE_INTERNA:?}
@@ -39,7 +40,7 @@ services:
     mem_limit: 300m
 
   app:
-    build: { context: ., dockerfile: docker/app/Dockerfile, target: produccion }
+    build: { context: "./SISTEMA WEB/ayni", dockerfile: docker/app/Dockerfile, target: produccion }
     restart: unless-stopped
     depends_on:
       bd: { condition: service_healthy }
@@ -82,13 +83,13 @@ services:
     mem_limit: 900m
 
   adminer:
-    build: { context: despliegue/coolify, dockerfile: adminer.Dockerfile }
+    build: { context: "./SISTEMA WEB/ayni/despliegue/coolify", dockerfile: adminer.Dockerfile }
     restart: unless-stopped
     mem_limit: 150m
 
   # Reparte el dominio: AYNI, /bd (Adminer) y /codigo (solo lectura)
   entrada:
-    build: { context: ., dockerfile: despliegue/coolify/entrada.Dockerfile }
+    build: { context: "./SISTEMA WEB/ayni", dockerfile: despliegue/coolify/entrada.Dockerfile }
     restart: unless-stopped
     depends_on: [app, adminer]
     expose: ["80"]
