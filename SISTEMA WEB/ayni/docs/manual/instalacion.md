@@ -192,7 +192,7 @@ Pensado para un VPS nuevo con **Ubuntu 24.04** (Hostinger KVM 1: 1 vCPU, 4 GB de
 `instalar.sh` es solo para un VPS vacío: ocupa los puertos 80 y 443 y cambia el cortafuegos. Con Coolify se usa `docker-compose.coolify.yml`, que no publica puertos.
 
 1. Crea un proyecto aparte y un recurso **Docker Compose** con el archivo `/docker-compose.coolify.yml` (raíz del repositorio) y el directorio base `/`.
-2. Define las variables `AYNI_DOMINIO`, `AYNI_APP_KEY` (`base64:` y 32 bytes aleatorios en base64), `AYNI_CLAVE_INTERNA`, `AYNI_BD_CLAVE` y `DOCENTE_CLAVE`. Todas las claves, distintas y aleatorias.
+2. Define la variable `AYNI_DOMINIO`. Coolify genera las claves (`SERVICE_PASSWORD_*` y `SERVICE_REALBASE64_APP`) y las muestra en **Environment Variables**.
 3. Asigna el dominio solo al servicio `entrada`, puerto 80, y despliega.
 4. Carga el colegio en el contenedor `app`: `php backend/artisan ayni:cargar-colegio --clave='<contraseña inicial>'`.
 5. Crea el usuario del docente ejecutando `despliegue/coolify/docente.sql` en el contenedor `bd`.
@@ -202,7 +202,7 @@ Pensado para un VPS nuevo con **Ubuntu 24.04** (Hostinger KVM 1: 1 vCPU, 4 GB de
 | Base de datos | `https://<dominio>/bd/` | Datos de AYNI; no puede crear ni borrar tablas |
 | Código | `https://<dominio>/codigo/` | Ver y descargar |
 
-En las dos direcciones entra con `docente` y `DOCENTE_CLAVE`. No le des la cuenta de Coolify ni SSH: desde ahí se ven los demás sistemas.
+En las dos direcciones entra con `docente` y `SERVICE_PASSWORD_DOCENTE`. No le des la cuenta de Coolify ni SSH: desde ahí se ven los demás sistemas.
 
 ## 10. Publicar la versión Cloud en AWS y Google Cloud (solo el equipo)
 

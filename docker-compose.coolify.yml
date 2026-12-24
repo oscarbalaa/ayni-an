@@ -1,6 +1,7 @@
 # AYNI - versión web en un servidor con Coolify que ya aloja otros sistemas.
 # No publica puertos: Coolify envía el dominio al servicio "entrada" (puerto 80) y pone el HTTPS.
 # Está en la raíz porque Coolify no acepta espacios en el directorio base.
+# Las claves SERVICE_* las genera Coolify al desplegar; solo hay que definir AYNI_DOMINIO.
 services:
   bd:
     image: postgres:18
@@ -10,7 +11,7 @@ services:
     environment:
       POSTGRES_DB: ayni
       POSTGRES_USER: ayni
-      POSTGRES_PASSWORD: ${AYNI_BD_CLAVE:?}
+      POSTGRES_PASSWORD: ${SERVICE_PASSWORD_BD}
       TZ: America/Lima
       PGTZ: America/Lima
     volumes:
@@ -27,14 +28,14 @@ services:
     build: { context: "./SISTEMA WEB/ayni/servicios", dockerfile: ia/Dockerfile }
     restart: unless-stopped
     environment:
-      AYNI_CLAVE_INTERNA: ${AYNI_CLAVE_INTERNA:?}
+      AYNI_CLAVE_INTERNA: ${SERVICE_PASSWORD_INTERNA}
     mem_limit: 300m
 
   archivos:
     build: { context: "./SISTEMA WEB/ayni/servicios", dockerfile: archivos/Dockerfile }
     restart: unless-stopped
     environment:
-      AYNI_CLAVE_INTERNA: ${AYNI_CLAVE_INTERNA:?}
+      AYNI_CLAVE_INTERNA: ${SERVICE_PASSWORD_INTERNA}
     volumes:
       - ayni-objetos:/datos
     mem_limit: 300m
@@ -49,7 +50,7 @@ services:
     environment:
       APP_NAME: AYNI
       APP_ENV: production
-      APP_KEY: ${AYNI_APP_KEY:?}
+      APP_KEY: base64:${SERVICE_REALBASE64_APP}
       APP_DEBUG: "false"
       APP_URL: https://${AYNI_DOMINIO:?}
       LOG_CHANNEL: stderr
@@ -57,7 +58,7 @@ services:
       AYNI_MODO: web
       AYNI_URL_IA: http://ia:8080
       AYNI_URL_ARCHIVOS: http://archivos:8080
-      AYNI_CLAVE_INTERNA: ${AYNI_CLAVE_INTERNA:?}
+      AYNI_CLAVE_INTERNA: ${SERVICE_PASSWORD_INTERNA}
       # "entrada" es el único que llega a este contenedor
       AYNI_PROXIES_CONFIABLES: REMOTE_ADDR
       DB_CONNECTION: pgsql
@@ -65,7 +66,7 @@ services:
       DB_PORT: "5432"
       DB_DATABASE: ayni
       DB_USERNAME: ayni
-      DB_PASSWORD: ${AYNI_BD_CLAVE:?}
+      DB_PASSWORD: ${SERVICE_PASSWORD_BD}
       CACHE_DRIVER: file
       SESSION_DRIVER: file
       SESSION_LIFETIME: "60"
@@ -94,7 +95,7 @@ services:
     depends_on: [app, adminer]
     expose: ["80"]
     environment:
-      DOCENTE_CLAVE: ${DOCENTE_CLAVE:?}
+      DOCENTE_CLAVE: ${SERVICE_PASSWORD_DOCENTE}
     mem_limit: 100m
 
 volumes:
