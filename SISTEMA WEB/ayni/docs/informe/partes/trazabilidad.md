@@ -70,17 +70,17 @@ Los 82 requisitos funcionales están implementados y tienen pruebas automáticas
 | RF-66 | Crear y restaurar respaldos de la base de datos desde el panel | Implementado | 3 pruebas: respaldo.test |
 | RF-67 | Cargar datos de demostración con fechas relativas al día de instalación | Implementado | 30 pruebas: DatosDemostracionTest |
 | RF-68 | Mostrar en local los correos que el sistema enviaría (bandeja de prueba) | Implementado | 1 pruebas: m4-acceso |
-| RF-69 | Registrar llamadas a Dirección con motivo, acuerdo y cita al apoderado, y consultar cuántas tuvo cada estudiante en el año | Implementado | 26 pruebas: LlamadasTest, nube, m15-colegio |
+| RF-69 | Registrar llamadas a Dirección con motivo, acuerdo y cita al apoderado, y consultar cuántas tuvo cada estudiante en el año | Implementado | 27 pruebas: LlamadasTest, nube, m15-colegio |
 | RF-70 | Estimar el riesgo de cada estudiante con un modelo de IA que use asistencia, notas, conducta y llamadas a Dirección | Implementado | 13 pruebas: MotorIaTest, test_ia, m15-colegio |
 | RF-71 | Explicar cada predicción con los factores que suben y bajan el riesgo, y guardarla con la versión del modelo | Implementado | 9 pruebas: MotorIaTest, test_ia |
 | RF-72 | Calcular el riesgo con el motor de reglas si la IA no está disponible | Implementado | 9 pruebas: MotorIaTest, test_ia |
 | RF-73 | Enviar a la IA solo indicadores numéricos y rechazar cualquier dato personal | Implementado | 9 pruebas: MotorIaTest, test_ia |
-| RF-74 | Configurar nombre, logo, contacto, misión e idioma del colegio y mostrarlos en la portada, el ingreso y el menú | Implementado | 30 pruebas: PortalTest, nube, m15-colegio |
+| RF-74 | Configurar nombre, logo, contacto, misión e idioma del colegio y mostrarlos en la portada, el ingreso y el menú | Implementado | 31 pruebas: PortalTest, nube, m15-colegio |
 | RF-75 | Atender varios colegios con datos separados: ninguno ve ni cambia lo de otro | Implementado | 10 pruebas: ColegiosTest |
-| RF-76 | Mostrar los planes solo en la versión Cloud; la versión web no los tiene | Implementado | 41 pruebas: PortalTest, nube, test_suscripciones, m15-colegio |
-| RF-77 | Abrir una cuenta de exploración gratis con un enlace personal de un solo uso | Implementado | 30 pruebas: nube, test_suscripciones |
-| RF-78 | Contratar, renovar o mejorar un plan con un pago simulado que no pide datos de tarjeta | Implementado | 30 pruebas: nube, test_suscripciones |
-| RF-79 | Aplicar los límites del plan: estudiantes, aulas, espacio y predicciones | Implementado | 40 pruebas: ColegiosTest, nube, test_suscripciones |
-| RF-80 | Al vencer el plan, permitir consultar y exportar durante 40 días, avisar y luego eliminar el espacio | Implementado | 40 pruebas: ColegiosTest, nube, test_suscripciones |
+| RF-76 | Mostrar los planes solo en la versión Cloud; la versión web no los tiene | Implementado | 42 pruebas: PortalTest, nube, test_suscripciones, m15-colegio |
+| RF-77 | Abrir una cuenta de exploración gratis con un enlace personal de un solo uso | Implementado | 31 pruebas: nube, test_suscripciones |
+| RF-78 | Contratar, renovar o mejorar un plan con un pago simulado que no pide datos de tarjeta | Implementado | 31 pruebas: nube, test_suscripciones |
+| RF-79 | Aplicar los límites del plan: estudiantes, aulas, espacio y predicciones | Implementado | 41 pruebas: ColegiosTest, nube, test_suscripciones |
+| RF-80 | Al vencer el plan, permitir consultar y exportar durante 40 días, avisar y luego eliminar el espacio | Implementado | 41 pruebas: ColegiosTest, nube, test_suscripciones |
 | RF-81 | Guardar logos, materiales y entregas en un servicio de archivos, con objetos en la nube | Implementado | 12 pruebas: PortalTest, test_archivos |
 | RF-82 | Identificar cada petición con una traza y publicar el estado y las métricas de cada servicio | Implementado | 28 pruebas: PortalTest, test_archivos, test_ia, test_suscripciones |
