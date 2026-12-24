@@ -1,8 +1,11 @@
 <?php
 
 use App\Servicios\Nube\Colegio;
+use Illuminate\Database\QueryException;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
 use Tests\Soporte\Fabrica;
 
@@ -125,4 +128,19 @@ it('elimina el espacio completo', function () {
     crearColegio($this->a)->assertCreated();
     $this->deleteJson("/api/v1/interno/colegios/{$this->a}", [], CLAVE)->assertOk();
     expect(DB::selectOne('SELECT COUNT(*) AS n FROM pg_namespace WHERE nspname = ?', [Colegio::esquema($this->a)])->n)->toBe(0);
+});
+
+it('la carga del colegio demo es todo o nada: si se corta no queda nada y se puede repetir', function () {
+    $this->estados['colegios'] = ['codigo' => $this->a];
+    $cargar = fn (string $nombre) => Artisan::call('ayni:cargar-colegio', ['--colegio' => $this->a, '--nombre' => $nombre, '--clave' => 'Clave#Segura2026']);
+
+    // Un nombre que no cabe en la columna corta la carga después de los dos SQL
+    expect(fn () => $cargar(str_repeat('x', 500)))->toThrow(QueryException::class);
+    expect(DB::table('rol')->exists())->toBeFalse()->and(DB::table('institucion')->exists())->toBeFalse();
+
+    expect($cargar('Colegio Demo AYNI'))->toBe(0);
+    $i = DB::table('institucion')->first();
+    expect($i->nombre)->toBe('Colegio Demo AYNI')->and($i->ugel)->toBeNull()->and($i->direccion)->toBeNull();
+    expect(DB::table('estudiante')->count())->toBe(535)->and(DB::table('llamada_direccion')->exists())->toBeTrue();
+    expect(DB::table('usuario')->distinct()->pluck('password_hash')->every(fn ($h) => Hash::check('Clave#Segura2026', $h)))->toBeTrue();
 });

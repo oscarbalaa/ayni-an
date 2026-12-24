@@ -24,7 +24,7 @@ Anchos: 1,1
 | Latencia p95 | Porcentaje de riesgo alto: un cambio brusco obliga a revisar los datos o el modelo |
 | Instancias, procesador y conexiones de la base | Versión del modelo que respondió |
 
-En Google Cloud se consultan en un panel de Cloud Monitoring, definido en `despliegue/observabilidad/panel-gcp.json`; en AWS, en CloudWatch, con los registros de Lambda conservados 30 días; en el VPS y en local, en Grafana con Prometheus.
+En Google Cloud se consultan en un panel de Cloud Monitoring, definido en `despliegue/observabilidad/panel-gcp.json`. En local se usan Grafana y Prometheus. En el VPS quedan los registros de los contenedores y la ruta de estado.
 
 ## Alertas
 
@@ -36,9 +36,8 @@ Anchos: 1.6,3.4,2.4
 |---|---|---|
 | AYNI no responde | La sonda externa falla | Cloud Monitoring y Prometheus |
 | Muchos errores | Respuestas 5xx por encima del umbral durante 5 minutos | Cloud Monitoring y Prometheus |
-| Lentitud | p95 mayor de 3 s en la versión Cloud, o de 1 s en la IA en el VPS | Cloud Monitoring y Prometheus |
+| Lentitud | p95 mayor de 3 s en la versión Cloud, o de 1 s en la IA con Prometheus | Cloud Monitoring y Prometheus |
 | Servicio caído | Un servicio no responde durante 1 minuto | Prometheus |
-| Archivos con errores | Más de 3 errores de Lambda en 5 minutos | CloudWatch |
 
 Cada regla se declara en un archivo versionado. La de servicio caído, por ejemplo, es la siguiente:
 

@@ -13,11 +13,11 @@ Anchos: 1.6,6
 | Ámbito | Control aplicado |
 |---|---|
 | Entre colegios | Un esquema por colegio. Un token de un colegio no sirve en otro, porque se busca en el esquema del colegio de la petición |
-| Entre servicios | Clave interna comparada en tiempo constante. En Google Cloud, además, los servicios de IA y suscripciones son privados y solo los invoca la cuenta autorizada |
-| Transporte | HTTPS en todos los puntos públicos: certificado administrado en Cloud Run y Lambda, y Let's Encrypt con Caddy en el VPS. El bucket rechaza peticiones sin cifrado |
-| Archivos | Bucket privado y cifrado. El tipo se valida por el contenido y no por el nombre. Se descargan a través del académico, que comprueba el permiso |
+| Entre servicios | Clave interna comparada en tiempo constante. En Google Cloud, además, los servicios de IA, suscripciones y archivos son privados y solo los invocan las cuentas autorizadas |
+| Transporte | HTTPS en todos los puntos públicos: certificado administrado en Cloud Run y Let's Encrypt con Coolify en el VPS. El tráfico entre Google Cloud y S3 también va por HTTPS |
+| Archivos | Bucket privado: una petición anónima recibe 403. El tipo se valida por el contenido y no por el nombre. Se descargan a través del académico, que comprueba el permiso |
 | Contenedores | Servicios de Python sin privilegios; en Kubernetes, además, con el sistema de archivos de solo lectura |
-| Red del VPS | Cortafuegos con solo SSH, 80 y 443. PostgreSQL no se publica |
+| Red del VPS | AYNI tiene red propia y no publica puertos. PostgreSQL queda en la red interna |
 | Entradas | Validación en el navegador y en el servidor, y consultas parametrizadas. Las pruebas incluyen siete ataques típicos de inyección SQL en los buscadores |
 | Pagos | Simulados: la aplicación no pide ni guarda datos de tarjetas |
 | Datos de menores | Los datos de demostración son sintéticos. Los registros no contienen nombres ni documentos. Se siguen los principios de la Ley N.° 29733 (Congreso de la República del Perú, 2011) |
@@ -30,15 +30,16 @@ Tabla (cuentas): Identidades de ejecución y permisos
 Anchos: 1.9,5.6
 | Identidad | Permisos |
 |---|---|
-| `ayni-academico` | Invocar los servicios de IA y suscripciones, conectarse a Cloud SQL y leer sus propios secretos |
+| `ayni-academico` | Invocar los servicios de IA, suscripciones y archivos, conectarse a Cloud SQL y leer sus propios secretos |
 | `ayni-suscripciones` | Conectarse a Cloud SQL y leer sus secretos |
 | `ayni-ia` | Leer la clave interna. Nada más |
+| `ayni-archivos` | Leer la clave interna y presentar su identidad ante AWS |
 | `ayni-tareas` | Invocar la tarea diaria del servicio de suscripciones |
-| Rol de Lambda | Listar, leer, escribir y borrar objetos de su bucket, y escribir sus registros |
+| Rol de AWS `ayni-archivos-google` | Listar, leer, escribir y borrar objetos de un solo bucket. Solo lo usa la cuenta `ayni-archivos` |
 
 ## Gestión de secretos
 
-Los secretos se generan durante el despliegue y se guardan en Secret Manager en Google Cloud, como parámetro oculto en CloudFormation y en el archivo `.env.vps`, con permiso 600, en el servidor virtual. Ninguno está en el repositorio. Antes de publicar el código se buscaron las claves reales del equipo en todos los archivos que se iban a subir, incluidos los documentos de Word, PDF y Excel, y no se encontró ninguna.
+Los secretos se generan durante el despliegue y se guardan en Secret Manager en Google Cloud y en Coolify en el VPS. Para AWS no hay secretos: el acceso usa credenciales temporales. Ninguno está en el repositorio. Antes de publicar el código se buscaron las claves reales del equipo en todos los archivos que se iban a subir, incluidos los documentos de Word, PDF y Excel, y no se encontró ninguna.
 
 El guion de Google Cloud concede a cada cuenta el acceso a cada secreto por separado, en lugar de un permiso general sobre todos:
 
@@ -46,7 +47,7 @@ El guion de Google Cloud concede a cada cuenta el acceso a cada secreto por sepa
 # despliegue/gcp/desplegar.sh (fragmento)
 dar_secreto() { gcloud secrets add-iam-policy-binding "$2" \
     --member "$(sa "$1")" --role roles/secretmanager.secretAccessor; }
-for c in academico ia suscripciones; do
+for c in academico ia suscripciones archivos; do
     dar_secreto "$c" ayni-clave-interna
 done
 dar_secreto academico ayni-app-key

@@ -1,0 +1,32 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: AYNI - permiso para que el servicio de archivos en Google Cloud use un bucket de S3 sin claves guardadas
+
+Parameters:
+  Bucket: { Type: String, Description: Bucket de S3 ya creado }
+  CuentaGoogle: { Type: String, AllowedPattern: "[0-9]{15,25}", Description: "uniqueId de la cuenta de servicio ayni-archivos en Google Cloud" }
+
+Resources:
+  Rol:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: ayni-archivos-google
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: { Federated: accounts.google.com }
+            Action: "sts:AssumeRoleWithWebIdentity"
+            Condition:
+              StringEquals:
+                "accounts.google.com:sub": !Ref CuentaGoogle
+                "accounts.google.com:oaud": ayni-aws
+      Policies:
+        - PolicyName: archivos
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - { Effect: Allow, Action: "s3:ListBucket", Resource: !Sub "arn:aws:s3:::${Bucket}" }
+              - { Effect: Allow, Action: ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"], Resource: !Sub "arn:aws:s3:::${Bucket}/*" }
+
+Outputs:
+  RolArn: { Value: !GetAtt Rol.Arn }

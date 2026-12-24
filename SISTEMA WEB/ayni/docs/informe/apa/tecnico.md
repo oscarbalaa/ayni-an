@@ -99,6 +99,6 @@ Anchos: 2,2.4,3
 | `app` no termina de encender | `bd`, `ia` o `archivos` no están sanos | `docker compose ps` y `docker compose logs <servicio>` |
 | Las alertas dicen "Motor de reglas" | La IA no responde o la clave interna no coincide | Revisar `AYNI_URL_IA` y `AYNI_CLAVE_INTERNA` en los dos servicios |
 | 422 "falta el colegio" en la versión Cloud | La petición no trae `X-Colegio` | Entrar con el código del colegio o con `?colegio=<código>` |
-| 401 en la URL de Lambda | Clave interna distinta | Usar la misma `CLAVE_INTERNA` en AWS y en `.env.gcp` |
+| `AccessDenied` al subir un archivo en la versión Cloud | El rol de AWS no reconoce la cuenta del servicio | Comparar `CuentaGoogle` en la pila `ayni-rol-google` con el `uniqueId` de la cuenta `ayni-archivos`, y revisar `AWS_ROL_GOOGLE` |
 | La primera visita del día tarda | Arranque en frío de Cloud Run | `MINIMO=1` en `.env.gcp` y repetir el despliegue |
 | No llegan correos | Faltan los datos de correo | Usar una contraseña de aplicación de Gmail, no la normal |

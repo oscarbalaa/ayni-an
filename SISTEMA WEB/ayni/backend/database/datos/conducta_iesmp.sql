@@ -4,7 +4,7 @@
 -- Supuestos del generador (no son hallazgos sobre estudiantes reales):
 --   * la conducta empeora cerca de los episodios de bajo rendimiento, a veces unas dos semanas antes;
 --   * un 8 % de estudiantes tiene conducta inquieta sin problemas académicos, para que la señal no sea perfecta.
-BEGIN;
+-- La transacción la abre ayni:cargar-colegio.
 SET LOCAL TIME ZONE 'America/Lima';
 
 CREATE TEMPORARY TABLE co_semanas ON COMMIT DROP AS
@@ -67,5 +67,3 @@ SELECT i.matricula_id, i.id, (SELECT MIN(usuario_id) FROM personal_administrativ
     i.fecha + time '14:00', i.fecha + time '14:00'
 FROM incidencia i JOIN tipo_incidencia t ON t.id = i.tipo_incidencia_id
 WHERE crc32(convert_to(CONCAT('dir:', i.id), 'UTF8')) % 100 < CASE i.gravedad WHEN 'GRAVE' THEN 90 WHEN 'MODERADA' THEN 40 ELSE 5 END;
-
-COMMIT;

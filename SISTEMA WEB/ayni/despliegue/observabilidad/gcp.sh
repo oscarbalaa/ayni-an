@@ -14,6 +14,7 @@ description: $3
 filter: resource.type="cloud_run_revision" AND resource.labels.service_name="ayni-ia" AND jsonPayload.message="predicciones"
 valueExtractor: EXTRACT(jsonPayload.$2)
 metricDescriptor: { metricKind: DELTA, valueType: DISTRIBUTION }
+bucketOptions: { exponentialBuckets: { numFiniteBuckets: 12, growthFactor: 2, scale: 1 } }
 FIN
     "${G[@]}" logging metrics describe "$1" >/dev/null 2>&1 || "${G[@]}" logging metrics create "$1" --config-from-file "$tmp/m.yaml"
 }

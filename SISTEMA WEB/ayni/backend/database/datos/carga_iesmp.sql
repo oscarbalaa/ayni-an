@@ -4,8 +4,7 @@
 -- Los nombres del personal son ficticios; las asignaciones, simuladas. Los códigos AY-D
 -- son identificadores internos y no corresponden a documentos de identidad.
 -- Ejecutar con php artisan ayni:cargar-colegio (esquema recién migrado y vacío).
--- Si la base contiene registros, la carga se detiene y revierte.
-BEGIN;
+-- Si la base contiene registros, la carga se detiene. La transacción la abre el comando: todo o nada.
 SET LOCAL TIME ZONE 'America/Lima';
 SET LOCAL DateStyle TO 'ISO, YMD';
 
@@ -692,5 +691,3 @@ BEGIN
     END LOOP;
 END;
 $carga$;
-
-COMMIT;

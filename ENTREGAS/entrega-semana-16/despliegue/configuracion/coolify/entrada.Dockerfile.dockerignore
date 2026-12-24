@@ -1,0 +1,24 @@
+# Solo entra lo que está en esta lista: nada de claves, respaldos ni scripts del equipo
+*
+!README.md
+!docker-compose*.yml
+!backend
+!frontend
+!servicios
+!despliegue
+!docker
+!docs/api
+!docs/bd
+!docs/*.md
+**/node_modules
+**/vendor
+**/__pycache__
+frontend/dist
+backend/storage
+backend/bootstrap/cache
+backend/public/assets
+docker/hosting
+**/.env*
+!.env.example
+!backend/.env.example
+**/.*_cache

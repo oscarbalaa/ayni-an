@@ -7,7 +7,7 @@ Anchos: 1.3,2.6,2.8
 | Aspecto | Versión web | Versión Cloud |
 |---|---|---|
 | Destinatario | Un colegio con servidor propio | Varios colegios por suscripción |
-| Infraestructura | VPS Hostinger KVM 1 en São Paulo, con Docker Compose | Google Cloud como nube principal y AWS como segunda nube |
+| Infraestructura | VPS Hostinger KVM 2 en Campinas, con Coolify y Docker Compose | Multicloud: Google Cloud para el sistema y AWS para los archivos |
 | Microservicios | Académico, IA y archivos | Académico, IA, archivos y suscripciones |
 | Base de datos | PostgreSQL 18 en un contenedor, un esquema | Cloud SQL para PostgreSQL 18, un esquema por colegio |
 | Archivos | Volumen de Docker | Bucket privado de Amazon S3 |
@@ -18,12 +18,12 @@ Mantener un solo código tiene una consecuencia práctica: una corrección llega
 
 ## Arquitectura de la versión Cloud
 
-La @f:arq-nube muestra los componentes de la versión Cloud y la forma en que se comunican. Google Cloud ejecuta el servicio académico, el de inteligencia artificial y el de suscripciones, y aloja la base de datos. AWS ejecuta el servicio de archivos y guarda los objetos. Las flechas continuas son peticiones síncronas; las discontinuas, tareas de apoyo como la entrega de imágenes, la lectura de secretos y el envío de registros.
+La @f:arq-nube muestra los componentes de la versión Cloud y la forma en que se comunican. Google Cloud ejecuta los cuatro servicios y aloja la base de datos. AWS guarda los archivos en S3. El servicio de archivos presenta su identidad de Google, recibe una credencial de una hora y opera sobre el bucket.
 
 El navegador habla únicamente con el servicio académico. Este entrega la aplicación React, expone la API `/api/v1` y, antes de llamar a otro servicio, valida la sesión, el rol, el colegio y el estado del plan. Cumple así el papel de punto de entrada o *API Gateway*. Se evaluó agregar un producto específico para esa función y se descartó, porque habría sumado un componente que administrar sin aportar una validación que el servicio académico no hiciera ya.
 
-![Arquitectura de la versión Cloud en Google Cloud y AWS](diagramas/arquitectura-nube.png){arq-nube horizontal}
-Nota: Elaboración propia. Los servicios de IA y de suscripciones son privados: solo la cuenta de servicio del académico puede invocarlos.
+![Arquitectura multicloud de la versión Cloud](diagramas/arquitectura-nube.png){arq-nube horizontal}
+Nota: Elaboración propia. Los servicios de IA, suscripciones y archivos son privados: solo la cuenta de servicio del académico puede invocarlos.
 
 ## Arquitectura de la versión web
 

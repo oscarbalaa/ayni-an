@@ -7,6 +7,7 @@ import os
 import re
 from datetime import timedelta
 
+import psycopg
 import pytest
 from app import main
 from fastapi import HTTPException
@@ -49,6 +50,13 @@ def mover(codigo, dias):
 def test_planes_de_la_propuesta():
     p = {x["codigo"]: (float(x["precio"]), x["estudiantes"], float(x["gb"]), x["predicciones"]) for x in api.get("/v1/planes").json()["planes"]}
     assert p["esencial"] == (199, 120, 5, 600) and p["academico"] == (449, 600, 20, 3000) and p["institucional"] == (899, 1200, 60, 6000)
+
+
+def test_sigue_atendiendo_si_la_base_se_reinicia():
+    api.get("/v1/planes")
+    with psycopg.connect(os.environ["DATABASE_URL"]) as c:
+        c.execute("SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = current_database() AND pid <> pg_backend_pid()")
+    assert api.get("/v1/planes").status_code == 200
 
 
 def test_exploracion_gratis_con_enlace_de_un_solo_uso():

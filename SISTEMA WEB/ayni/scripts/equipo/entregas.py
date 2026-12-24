@@ -149,6 +149,7 @@ for semana, informe in ((11, "Informe_Avance_Unidad_II_Grupo_02"), (16, "Informe
         copiar(RAIZ / f"servicios/{s}/Dockerfile", e / f"despliegue/dockerfiles/{s}.Dockerfile")
     for compose in ("docker-compose.yml", "docker-compose.nube.yml", "docker-compose.vps.yml", "docker-compose.observabilidad.yml"):
         copiar(RAIZ / compose, e / "despliegue" / compose)
+    copiar(RAIZ.parents[1] / "docker-compose.coolify.yml", e / "despliegue/docker-compose.coolify.yml")
     copiar(RAIZ / "docs/api", e / "despliegue/api-openapi")
     if semana == 16:
         for a in ("AYNI_Exposicion_Final.pptx", "AYNI_Exposicion_Final.pdf"):

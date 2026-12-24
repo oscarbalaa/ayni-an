@@ -204,25 +204,32 @@ Pensado para un VPS nuevo con **Ubuntu 24.04** (Hostinger KVM 1: 1 vCPU, 4 GB de
 
 En las dos direcciones entra con `docente` y `SERVICE_PASSWORD_DOCENTE`. No le des la cuenta de Coolify ni SSH: desde ahí se ven los demás sistemas.
 
-## 10. Publicar la versión Cloud en AWS y Google Cloud (solo el equipo)
+## 10. Publicar la versión Cloud en Google Cloud y AWS (solo el equipo)
 
-Primero AWS, porque Google Cloud necesita la dirección del servicio de archivos. Los dos scripts se pueden repetir: crean lo que falta y actualizan lo demás.
+Google Cloud ejecuta el sistema y AWS guarda los archivos. Primero va Google Cloud, porque AWS necesita saber qué cuenta va a entrar. El guion se puede repetir: crea lo que falta y actualiza lo demás.
 
-**1. AWS (archivos: Lambda y S3).** Abre **AWS CloudShell**, clona el repositorio, entra a `SISTEMA WEB/ayni` y ejecuta:
-```bash
-bash despliegue/aws/desplegar.sh
-```
-Al terminar imprime `ARCHIVOS_URL` y `CLAVE_INTERNA`. Guárdalas para el paso siguiente; no las publiques.
-
-**2. Google Cloud (aplicación, IA, suscripciones y base de datos).** Crea un proyecto con facturación, abre **Cloud Shell**, clona el repositorio, entra a `SISTEMA WEB/ayni` y ejecuta:
+**1. Google Cloud (aplicación, IA, suscripciones, archivos y base de datos).** Crea un proyecto con facturación, abre **Cloud Shell**, clona el repositorio, entra a `SISTEMA WEB/ayni` y ejecuta:
 ```bash
 cp despliegue/gcp/config.ejemplo .env.gcp
-nano .env.gcp        # proyecto, los dos valores de AWS, correo y contraseña del colegio piloto
+nano .env.gcp        # proyecto, correo y contraseña del colegio de demostración
 bash despliegue/gcp/desplegar.sh
 ```
-La primera vez tarda más porque crea Cloud SQL. Al final verifica el estado e imprime la dirección pública.
+La primera vez tarda más porque crea Cloud SQL. Al final verifica el estado e imprime la dirección pública. Hasta el paso 3 los archivos quedan en Cloud Storage.
 
-**3. Práctica de Kubernetes (GKE).**
+**2. AWS (bucket y permiso).** En la consola de AWS:
+
+1. Crea en **S3** un bucket privado, con el acceso público bloqueado.
+2. En Cloud Shell de Google, copia el identificador de la cuenta que entrará a S3: `gcloud iam service-accounts describe ayni-archivos@<proyecto>.iam.gserviceaccount.com --format='value(uniqueId)'`
+3. En **CloudFormation**, crea una pila llamada `ayni-rol-google` con la plantilla `despliegue/aws/rol-google.yaml`. Pide el nombre del bucket y ese identificador.
+4. Copia el valor `RolArn` de la pestaña **Salidas**.
+
+No se crean ni se guardan claves de acceso de AWS.
+
+**3. Unir las dos nubes.** Completa `S3_BUCKET` y `AWS_ROL_GOOGLE` en `.env.gcp` y repite `bash despliegue/gcp/desplegar.sh`. Después sube un logo en AYNI: el archivo debe aparecer en el bucket.
+
+> Si vuelves a ejecutar el guion sin esos dos valores, los archivos regresan a Cloud Storage.
+
+**4. Práctica de Kubernetes (GKE).**
 ```bash
 bash despliegue/gcp/gke.sh crear     # al terminar muestra pods, deployments y services
 bash despliegue/gcp/gke.sh borrar    # el clúster cobra mientras existe

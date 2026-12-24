@@ -32,21 +32,18 @@ Los datos provienen del SQL que preparó el grupo con la estructura de la Instit
 
 Los logos, los materiales y las entregas se envían al servicio de archivos. En la base solo quedan el nombre, el tipo, el tamaño y la clave del objeto, de modo que no se guardan archivos binarios en tablas relacionales. En Amazon S3 cada colegio tiene su propio prefijo dentro de un bucket privado.
 
-La plantilla de AWS CloudFormation define el bucket con acceso público bloqueado, cifrado, versiones y una regla que rechaza cualquier petición sin HTTPS:
+El bucket tiene el acceso público bloqueado. El servicio de archivos entra con un rol de IAM que confía solo en su cuenta de servicio de Google:
 
 ```
-# despliegue/aws/plantilla.yaml (fragmento)
-Archivos:
-  Type: AWS::S3::Bucket
-  Properties:
-    PublicAccessBlockConfiguration: { BlockPublicAcls: true,
-      BlockPublicPolicy: true, IgnorePublicAcls: true,
-      RestrictPublicBuckets: true }
-    VersioningConfiguration: { Status: Enabled }
-    LifecycleConfiguration:
-      Rules:
-        - { Id: versiones, Status: Enabled,
-            NoncurrentVersionExpiration: { NoncurrentDays: 30 } }
+# despliegue/aws/rol-google.yaml (extracto)
+Principal: { Federated: accounts.google.com }
+Action: "sts:AssumeRoleWithWebIdentity"
+Condition: { StringEquals: {
+  "accounts.google.com:sub": !Ref CuentaGoogle,
+  "accounts.google.com:oaud": ayni-aws } }
+# Permisos, limitados al bucket de AYNI
+Action: ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"]
+Resource: !Sub "arn:aws:s3:::${Bucket}/*"
 ```
 
 ## Respaldo y retención
@@ -57,8 +54,8 @@ Tabla (respaldo): Política de respaldo y retención
 Anchos: 1.6,2.8,3
 | Qué se protege | Versión web | Versión Cloud |
 |---|---|---|
-| Base de datos | `pg_dump` diario a las 2:15 a. m., con 7 días de conservación. Cada respaldo se verifica al crearlo | Copia automática diaria de Cloud SQL, 7 copias y recuperación a un momento exacto |
-| Archivos | Copia comprimida junto con la base | Versiones de S3: un archivo borrado se recupera durante 30 días |
-| Copia fuera del servidor | Opcional en S3, durante 90 días | La base y los archivos están en proveedores distintos |
+| Base de datos | Con Coolify, copia del VPS desde hPanel. En un servidor propio, `pg_dump` diario a las 2:15 a. m. con 7 días de conservación | Copia automática diaria de Cloud SQL, 7 copias y recuperación a un momento exacto |
+| Archivos | Volumen de Docker, incluido en la copia | Amazon S3. El bucket aún no tiene versiones activadas: un archivo borrado no se recupera |
+| Copia fuera del servidor | Pendiente | La base y los archivos están en proveedores distintos |
 | Colegio que deja el servicio | No aplica | 40 días para renovar o exportar, con avisos a los 7 días y a 1 día del borrado |
 | Exportación | Respaldo desde el panel | El administrador descarga sus datos cuando quiera |

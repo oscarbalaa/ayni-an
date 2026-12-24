@@ -135,7 +135,7 @@ class Informe:
                 f.cells[1].paragraphs[0].runs[0].text = FECHA
             if f.cells[0].text.startswith("Demostración"):
                 f.cells[0].paragraphs[0].runs[0].text = "Versión publicada:"
-                f.cells[1].paragraphs[0].runs[0].text = "https://ayni.ruta-practica.com/ (Unidad I)"
+                f.cells[1].paragraphs[0].runs[0].text = "https://ayni.ruta-practica.com (web) y https://ayni-642956566479.us-central1.run.app (Cloud)"
 
     def _numerar(self):
         """Números de capítulos, tablas y figuras antes de escribir, para resolver las referencias"""

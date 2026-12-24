@@ -1,0 +1,79 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: AYNI Cloud completo en AWS - servidor con pagina, sistema, IA, planes y base de datos; los archivos van a S3
+
+Parameters:
+  Bucket: { Type: String, Description: Bucket de S3 ya creado para los archivos }
+  Tipo: { Type: String, Default: m7i-flex.large, Description: Tipo de servidor (al menos 4 GB de memoria) }
+  Imagen: { Type: "AWS::SSM::Parameter::Value<AWS::EC2::Image::Id>", Default: /aws/service/canonical/ubuntu/server/24.04/stable/current/amd64/hvm/ebs-gp3/ami-id }
+
+Resources:
+  Rol:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement: [{ Effect: Allow, Principal: { Service: ec2.amazonaws.com }, Action: "sts:AssumeRole" }]
+      Policies:
+        - PolicyName: archivos
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - { Effect: Allow, Action: "s3:ListBucket", Resource: !Sub "arn:aws:s3:::${Bucket}" }
+              - { Effect: Allow, Action: ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"], Resource: !Sub "arn:aws:s3:::${Bucket}/*" }
+  Perfil:
+    Type: AWS::IAM::InstanceProfile
+    Properties: { Roles: [!Ref Rol] }
+
+  Cortafuegos:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: AYNI - web publica; SSH solo desde EC2 Instance Connect
+      SecurityGroupIngress:
+        - { IpProtocol: tcp, FromPort: 80, ToPort: 80, CidrIp: 0.0.0.0/0 }
+        - { IpProtocol: tcp, FromPort: 443, ToPort: 443, CidrIp: 0.0.0.0/0 }
+        # Rango de EC2 Instance Connect en us-east-1: se entra desde la consola de AWS, sin llaves
+        - { IpProtocol: tcp, FromPort: 22, ToPort: 22, CidrIp: 18.206.107.24/29 }
+
+  Ip:
+    Type: AWS::EC2::EIP
+    Properties: { Domain: vpc }
+  Asociacion:
+    Type: AWS::EC2::EIPAssociation
+    Properties: { AllocationId: !GetAtt Ip.AllocationId, InstanceId: !Ref Servidor }
+
+  Plantilla:
+    Type: AWS::EC2::LaunchTemplate
+    Properties:
+      LaunchTemplateData:
+        # Dos saltos: el servicio de archivos pide sus credenciales desde un contenedor
+        MetadataOptions: { HttpTokens: required, HttpPutResponseHopLimit: 2 }
+
+  Servidor:
+    Type: AWS::EC2::Instance
+    # La base vive en su disco: si una actualización reemplaza el servidor, el anterior se conserva (y se sigue pagando)
+    UpdateReplacePolicy: Retain
+    DeletionPolicy: Delete
+    Properties:
+      ImageId: !Ref Imagen
+      InstanceType: !Ref Tipo
+      IamInstanceProfile: !Ref Perfil
+      SecurityGroupIds: [!GetAtt Cortafuegos.GroupId]
+      LaunchTemplate: { LaunchTemplateId: !Ref Plantilla, Version: !GetAtt Plantilla.LatestVersionNumber }
+      BlockDeviceMappings:
+        - { DeviceName: /dev/sda1, Ebs: { VolumeSize: 30, VolumeType: gp3, Encrypted: true } }
+      Tags: [{ Key: Name, Value: ayni-cloud }]
+      UserData:
+        Fn::Base64: !Sub |
+          #!/bin/bash
+          set -eu
+          # La IP fija se asocia despues de arrancar
+          for i in $(seq 60); do [ "$(curl -s -m 5 https://checkip.amazonaws.com)" = "${Ip}" ] && break; sleep 5; done
+          git clone -q https://github.com/oscarbalaa/ayni-an.git /opt/ayni
+          cd /opt/ayni
+          #PARCHE
+          cd "SISTEMA WEB/ayni"
+          export S3_BUCKET=${Bucket}
+          bash despliegue/vps/instalar.sh "ayni-$(echo ${Ip} | tr . -).sslip.io"
+
+Outputs:
+  Direccion: { Value: !Join ["", ["https://ayni-", !Join ["-", !Split [".", !Ref Ip]], ".sslip.io"]] }

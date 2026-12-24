@@ -6,9 +6,13 @@ NIVEL_BD=db-f1-micro
 # 1 = siempre encendido (sin arranque en frío, cuesta más); 0 = se apaga sin uso
 MINIMO=0
 
-# Los imprime despliegue/aws/desplegar.sh
+# Vacío: los archivos quedan en Cloud Storage. Con la Lambda de AWS, lo que imprime despliegue/aws/desplegar.sh.
+# CLAVE_INTERNA nueva: openssl rand -hex 24
 ARCHIVOS_URL=
 CLAVE_INTERNA=
+# Multicloud: rol creado con despliegue/aws/rol-google.yaml y su bucket de S3 (deja ARCHIVOS_URL vacío)
+AWS_ROL_GOOGLE=
+S3_BUCKET=
 
 # Correo que envía las invitaciones (en Gmail, una contraseña de aplicación)
 CORREO_HOST=smtp.gmail.com

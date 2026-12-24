@@ -30,7 +30,7 @@ HEALTHCHECK --interval=20s --timeout=20s CMD python -c "…/salud…"
 CMD ["sh", "-c", "exec uvicorn app.main:app --host 0.0.0.0 --port $PORT"]
 ```
 
-La imagen de archivos incluye el adaptador web de AWS Lambda. Gracias a él, la misma imagen atiende peticiones HTTP en el VPS y se ejecuta como función en AWS, sin una línea de código específica de Lambda.
+La imagen de archivos es la misma en los dos entornos. Si recibe el nombre de un bucket, guarda en S3; si no, usa una carpeta. En Cloud Run trabaja con S3 y en el VPS, con un volumen de Docker.
 
 ## Composición y dependencias
 
@@ -43,6 +43,7 @@ Anchos: 2.6,5
 | `docker-compose.yml` | Versión web en local: base de datos, tres servicios, Adminer y bandeja de correos. Incluye los perfiles de pruebas |
 | `docker-compose.nube.yml` | Agrega el servicio de suscripciones y activa el modo Cloud |
 | `docker-compose.vps.yml` | Producción en el VPS: HTTPS, límites de memoria y puertos internos cerrados |
+| `docker-compose.coolify.yml` | Versión web en el VPS con Coolify: entrada única, `/bd/`, `/codigo/` y claves generadas por el panel |
 | `docker-compose.observabilidad.yml` | Prometheus, Grafana y Alertmanager |
 
 ## Variables de entorno
@@ -60,6 +61,7 @@ Anchos: 3,1.4,3,1
 | `DB_PASSWORD` | Académico | Contraseña de la base de datos | Sí |
 | `DATABASE_URL` | Suscripciones | Conexión a PostgreSQL con contraseña | Sí |
 | `S3_BUCKET` o `AYNI_CARPETA_ARCHIVOS` | Archivos | Dónde se guardan los objetos | No |
+| `AWS_ROL_GOOGLE`, `AWS_DEFAULT_REGION` | Archivos | Rol y región con que se entra a S3 desde Google Cloud | No |
 
 ## Ejecución en cualquier computadora
 
@@ -76,14 +78,14 @@ En Windows y Linux, el panel `1. INICIO` ejecuta estos pasos con un menú y gene
 
 ## Registro de imágenes
 
-El guion de despliegue construye las cuatro imágenes con Cloud Build y las publica en Artifact Registry con dos etiquetas: el identificador del commit, que permite saber de qué código exacto salió cada imagen, y el número de versión. La de archivos se publica también en Amazon Elastic Container Registry (ECR), porque Lambda solo lee imágenes de ese registro. Una vez publicadas, se listan así:
+El guion de despliegue construye las cuatro imágenes con Cloud Build y las publica en Artifact Registry con dos etiquetas: el identificador del commit, que permite saber de qué código exacto salió cada imagen, y el número de versión. AWS no ejecuta contenedores, por lo que no se usa Amazon ECR. Una vez publicadas, se listan así:
 
 ```
 gcloud artifacts docker images list \
   us-central1-docker.pkg.dev/<proyecto>/ayni --include-tags
 ```
 
-**Estado al cierre de este informe.** Las imágenes están construidas y probadas en local, y sus identificadores constan en `docs/informe/evidencias/imagenes.txt`:
+Las imágenes construidas en local constan en `docs/informe/evidencias/imagenes.txt`:
 
 ```
 REPOSITORY:TAG               IMAGE ID       SIZE
@@ -92,5 +94,3 @@ ayni-archivos:local          7391021ca953   269MB
 ayni-ia:local                6cc8f2cde266   202MB
 ayni-suscripciones:local     7bee1cb0f078   223MB
 ```
-
-La publicación en Artifact Registry y en ECR está **pendiente**: requiere las cuentas con facturación activa y forma parte del mismo guion de despliegue.

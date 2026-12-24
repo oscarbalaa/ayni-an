@@ -36,6 +36,21 @@ def test_guarda_lee_mide_y_borra():
     assert api.get("/v1/archivos/c_uno/logos/a.png").status_code == 404
 
 
+def test_desde_google_entra_a_s3_con_el_rol(monkeypatch):
+    pedidos = []
+    monkeypatch.setattr(almacenes, "_identidad_google", lambda: pedidos.append(1) or "token-de-google")
+    monkeypatch.setenv("AWS_ROL_GOOGLE", "arn:aws:iam::123456789012:role/ayni-archivos-google")
+    monkeypatch.setenv("AWS_DEFAULT_REGION", "us-east-1")
+    # moto pone claves falsas al entrar y las retira al salir: se quitan solo dentro
+    with mock_aws(), monkeypatch.context() as m:
+        m.delenv("AWS_ACCESS_KEY_ID", raising=False)
+        m.delenv("AWS_SECRET_ACCESS_KEY", raising=False)
+        s3 = almacenes.S3("desde-google")
+        s3.s3.create_bucket(Bucket="desde-google")
+        s3.guardar("c_uno/a.pdf", b"1", "application/pdf")
+        assert s3.leer("c_uno/a.pdf") == b"1" and pedidos == [1]
+
+
 def test_borrar_un_colegio_no_toca_a_otro_con_nombre_parecido():
     api.put("/v1/archivos/c_uno/a.pdf", content=b"1")
     api.put("/v1/archivos/c_uno2/a.pdf", content=b"2")

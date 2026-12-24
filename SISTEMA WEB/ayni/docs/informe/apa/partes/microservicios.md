@@ -15,7 +15,7 @@ Anchos: 1.35,2.6,2.1,1.6,1.4
 
 **Inteligencia artificial.** Usa otro lenguaje y otras bibliotecas, consume procesador en momentos puntuales y cambia cuando se vuelve a entrenar el modelo, no cuando cambia el sistema. Separarla permitió, además, cumplir una exigencia de privacidad: como el servicio no tiene acceso a la base de datos, no puede leer el nombre de ningún estudiante aunque tuviera un error.
 
-**Archivos.** Un contenedor de Cloud Run no conserva su disco entre una instancia y otra, de modo que los archivos debían salir de la aplicación. Al encapsularlos en un servicio, el resto del sistema ignora si se guardan en una carpeta o en Amazon S3. Es también el componente que se ejecuta en la segunda nube, porque su interfaz es pequeña y estable.
+**Archivos.** Un contenedor de Cloud Run no conserva su disco entre una instancia y otra, de modo que los archivos debían salir de la aplicación. Al encapsularlos en un servicio, el resto del sistema ignora si se guardan en una carpeta o en Amazon S3. Es también el punto de unión con la segunda nube, porque su interfaz es pequeña y estable.
 
 **Suscripciones.** Solo existe en la versión Cloud. Separarla evita que la versión web cargue código de planes y pagos, y mantiene los datos comerciales lejos de los académicos.
 

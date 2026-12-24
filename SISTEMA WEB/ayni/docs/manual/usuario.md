@@ -44,7 +44,16 @@ Aprenderás: a entrar con tu usuario; a crear y recuperar tu contraseña; a ubic
 - Un navegador actualizado: Chrome, Edge, Firefox o Safari.
 - Tu usuario y tu contraseña. Te los entrega la administración del colegio.
 
-No hay que instalar nada. AYNI se abre como cualquier página web, en la dirección que te dio tu colegio. La versión publicada en la primera unidad está en https://ayni.ruta-practica.com/ y, si lo instalaste en tu computadora, se abre en http://localhost:5173.
+No hay que instalar nada. AYNI se abre como cualquier página web, en la dirección que te dio tu colegio. Si lo instalaste en tu computadora, se abre en http://localhost:5173.
+
+AYNI está publicado en dos direcciones de demostración:
+
+| Qué quieres ver | Dirección |
+|---|---|
+| **AYNI para un colegio** | https://ayni.ruta-practica.com |
+| **AYNI Cloud, para varios colegios** | https://ayni-642956566479.us-central1.run.app |
+
+Las dos son independientes: lo que guardas en una no aparece en la otra, y cada una tiene sus propias contraseñas.
 
 ## Llega a la puerta
 
@@ -188,7 +197,7 @@ En el menú, abre **Actividades**. Las pestañas separan las **pendientes** de l
 
 1. Lee las indicaciones y descarga el material.
 2. Guarda tu trabajo como PDF. En Word: **Archivo**, **Guardar como** y elige **PDF**.
-3. Arrastra el archivo a **Mi entrega** o pulsa **Seleccionar archivo**. Puede pesar hasta 10 MB.
+3. Arrastra el archivo a **Mi entrega** o pulsa **Seleccionar archivo**. Puede pesar hasta 10 MB; en la versión Cloud, hasta 4 MB.
 4. Revisa que sea el archivo correcto.
 5. Pulsa **Entregar actividad**.
 
@@ -621,6 +630,16 @@ Aprenderás: a elegir un plan; a probar gratis; a activar tu espacio; a entrar c
 
 > Nota: Este capítulo solo aplica a la versión Cloud. Si tu colegio tiene AYNI en su propio servidor, no verás planes ni pagos.
 
+## Conoce el colegio de demostración
+
+AYNI Cloud trabaja con dos nubes a la vez: el sistema está en Google Cloud y los archivos que subes se guardan en Amazon S3. Tú entras por una sola dirección. Allí puedes visitar el **Colegio Demo AYNI**, con 535 estudiantes ficticios:
+
+1. Abre https://ayni-642956566479.us-central1.run.app/ingresar?colegio=demo.
+2. Si AYNI te pide el código del colegio, escribe `demo`.
+3. Elige tu puerta y entra con una cuenta de demostración. Están en **Cuentas para practicar**, al final del manual.
+
+> Nota: En esta dirección de demostración el envío de correos todavía no está configurado. Puedes recorrer los planes y el pago simulado, pero no llegará el enlace para activar un colegio nuevo ni el de recuperar la contraseña.
+
 ## Elige un plan
 
 !!(pc/60-cloud-planes){hasta=900} La portada de la versión Cloud
@@ -686,7 +705,7 @@ P: «El código de verificación no es correcto o ya venció»
 R: Copia las letras de la imagen nueva.
 
 P: No me llega el correo para recuperar mi contraseña
-R: Mira en correo no deseado. Si no aparece en unos minutos, tal vez tu cuenta no tiene correo: pide ayuda a la administración.
+R: Mira en correo no deseado. Si no aparece en unos minutos, tal vez tu cuenta no tiene correo: pide ayuda a la administración. En las direcciones de demostración el correo no está configurado y el mensaje no llega.
 
 P: Me saca a cada rato
 R: La sesión se cierra tras una hora sin uso, o si cambiaste tu contraseña en otro equipo.
@@ -756,7 +775,7 @@ R: Ese grado se creó con sección **Única**.
 
 ## Cuentas para practicar
 
-Si estás probando AYNI con los datos de demostración, puedes usar estas cuentas. El colegio y las personas son ficticios.
+Si instalaste AYNI en tu computadora con los datos de demostración, puedes usar estas cuentas. Las personas son ficticias.
 
 | Para probar como… | Usuario | Contraseña | Entra por |
 |---|---|---|---|
@@ -765,6 +784,14 @@ Si estás probando AYNI con los datos de demostración, puedes usar estas cuenta
 | Docente tutora | `42345678` | `Ayni#2026` | Soy docente |
 | Estudiante de secundaria | `E-2026-001` | `piki2026` | Soy estudiante |
 | Estudiante de primaria | `E-2026-002` | `piki2026` | Soy estudiante |
+
+En las tres direcciones publicadas las cuentas son otras. La contraseña no se escribe aquí: la entrega el Grupo 02 y es distinta en cada dirección.
+
+| Para probar como… | Usuario | Entra por |
+|---|---|---|
+| Administrador | `admin.ayni` | Administración |
+| Docente | `00000101` | Soy docente |
+| Estudiante | `E-2026-776` | Soy estudiante |
 
 # Tarjetas para recortar {rol=todos mascota=ambos}
 

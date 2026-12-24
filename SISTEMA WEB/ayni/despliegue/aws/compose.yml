@@ -1,0 +1,17 @@
+# AYNI Cloud completo en un servidor de AWS. Se suma a docker-compose.yml, .nube.yml y .vps.yml (lo usa instalar.sh)
+services:
+  archivos:
+    environment:
+      # Las credenciales las da el rol del servidor
+      S3_BUCKET: ${S3_BUCKET:?Falta S3_BUCKET en .env.vps}
+      AWS_DEFAULT_REGION: us-east-1
+
+  suscripciones:
+    environment:
+      AYNI_URL_PUBLICA: https://${AYNI_DOMINIO}
+      MAIL_HOST: ${CORREO_HOST:-smtp.gmail.com}
+      MAIL_PORT: "587"
+      MAIL_USERNAME: ${CORREO_USUARIO:-}
+      MAIL_PASSWORD: ${CORREO_CLAVE:-}
+      MAIL_FROM: ${CORREO_USUARIO:-no-responder@ayni.example}
+    mem_limit: 300m

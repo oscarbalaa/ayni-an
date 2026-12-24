@@ -6,7 +6,7 @@ Una regla fija, como «asistencia menor de 85 %», es fácil de entender y de ap
 
 Este trabajo estudia si un modelo de aprendizaje automático identifica mejor que un motor de reglas a los estudiantes que terminarán el bimestre con asistencia menor de 85 % o promedio menor de 11, con la información disponible en las semanas 3, 5 y 7. De manera secundaria, examina si la conducta y las llamadas a Dirección aportan a la predicción y si el servicio responde con una latencia compatible con su uso en pantalla.
 
-Las contribuciones son tres. Primero, una comparación reproducible contra las reglas que la propia aplicación ya utilizaba, y no solo contra otros modelos. Segundo, un servicio de predicción con explicaciones exactas, sin datos personales y con respaldo automático. Tercero, una arquitectura que, con el mismo código, puede instalarse en un servidor o repartirse entre dos proveedores de nube.
+Las contribuciones son tres. Primero, una comparación reproducible contra las reglas que la propia aplicación ya utilizaba, y no solo contra otros modelos. Segundo, un servicio de predicción con explicaciones exactas, sin datos personales y con respaldo automático. Tercero, una arquitectura que, con el mismo código, funciona en un servidor virtual y en un despliegue multicloud.
 
 # Trabajos relacionados
 
@@ -84,9 +84,9 @@ Los intervalos de 95 % se obtuvieron con remuestreo por estudiante, porque las e
 
 # Plataforma
 
-AYNI tiene un servicio académico y servicios independientes de inteligencia artificial, archivos y suscripciones. La @f:arquitectura muestra la versión que reparte los componentes entre Google Cloud y AWS; una segunda versión ejecuta las mismas imágenes en un solo servidor virtual.
+AYNI tiene un servicio académico y servicios independientes de inteligencia artificial, archivos y suscripciones. La @f:arquitectura muestra la versión para varios colegios, repartida entre dos proveedores de nube. Google Cloud ejecuta los servicios en Cloud Run y guarda los datos en Cloud SQL. Amazon Web Services (AWS) guarda los archivos en S3. El servicio de archivos accede a S3 con su identidad de Google y recibe credenciales temporales, de modo que no se almacenan claves de AWS. Si S3 no está disponible, se interrumpe la carga y descarga de archivos, pero no la predicción. Una segunda versión, para un solo colegio, ejecuta el mismo código en un servidor virtual.
 
-![Arquitectura de la plataforma en la versión para varios colegios. El servicio académico es el único punto de entrada; el de inteligencia artificial es privado y no tiene acceso a la base de datos.](diagramas/arquitectura-nube.png){arquitectura completa}
+![Arquitectura de la plataforma en la versión para varios colegios. Google Cloud ejecuta los servicios y la base de datos; Amazon S3 guarda los archivos. El servicio de inteligencia artificial es interno y no se conecta con la base de datos.](diagramas/arquitectura-nube.png){arquitectura completa}
 
 El servicio académico resume los registros en indicadores numéricos y los envía sin nombres, documentos ni códigos; el servicio de inteligencia artificial rechaza cualquier campo que no figure en su contrato. La respuesta se guarda con la versión del modelo y, si corresponde, genera una alerta para el tutor con sus factores. Cuando el servicio no responde, el riesgo se calcula con las reglas y se registra qué método se usó.
 
@@ -136,7 +136,19 @@ La PR-AUC fue de 0,634 en la semana 3, 0,628 en la 5 y 0,698 en la 7. El modelo 
 
 ## Desempeño del servicio
 
-Estas medidas describen la aplicación, no el modelo, y se tomaron por separado en un equipo de desarrollo de 8 hilos. El servicio de inteligencia artificial evaluó a los 535 estudiantes del colegio piloto en 0,23 s. La operación completa, que incluye reunir los indicadores y guardar los resultados, tomó 8,3 s. La prueba de carga de la plataforma registró 41 185 peticiones sin errores. No se dispone todavía de mediciones en los proveedores de nube.
+Estas medidas describen la aplicación, no el modelo, y se tomaron por separado en un equipo de desarrollo de 8 hilos. El servicio de inteligencia artificial evaluó a los 535 estudiantes del colegio piloto en 0,23 s. La operación completa, que incluye reunir los indicadores y guardar los resultados, tomó 8,3 s. La prueba de carga de la plataforma registró 41 185 peticiones sin errores. 
+
+Las dos instalaciones se publicaron el 23 de diciembre de 2026 y se midieron desde una computadora del equipo, con 60 peticiones seguidas por ruta y sin errores (@t:latencia). Son tiempos de respuesta de la aplicación, no de la predicción, e incluyen la conexión a internet.
+
+Tabla (latencia): Latencia de las instalaciones publicadas, en milisegundos.
+Anchos: 1.7,1.5,0.8,0.8,1
+| Instalación | Ruta | p50 | p95 | Máximo |
+|---|---|---|---|---|
+| Servidor virtual | Estado | 114 | 122 | 142 |
+| Servidor virtual | Institución | 118 | 155 | 177 |
+| Google Cloud | Estado | 292 | 318 | 383 |
+| Google Cloud | Institución | 309 | 419 | 1 282 |
+Nota: Una petición a la vez; no es una prueba de carga.
 
 # Discusión
 
@@ -150,13 +162,13 @@ Aun sumando los niveles medio y alto, el sistema deja sin aviso al 30 % de los c
 
 ## Limitaciones
 
-**Datos sintéticos.** Quien los generó puso parte de las relaciones entre las variables, de modo que los resultados no pueden trasladarse a estudiantes reales. **Prueba consultada más de una vez.** Después de la primera corrida se cambiaron el tipo de árboles y el umbral medio usando solo 2025, pero ya se conocían cifras de 2026; el resultado puede ser algo optimista. **Dependencia.** La prueba de McNemar supone observaciones independientes y aquí cada estudiante aporta varias, por lo que sus valores *p* son aproximados. **Una sola institución.** No se evaluaron colegios de otro tamaño. **Efecto no medido.** Se sabe si el modelo acierta, no si avisar mejora las notas. Tampoco se evaluó con tutores si las explicaciones coinciden con su criterio.
+**Datos sintéticos.** Quien los generó puso parte de las relaciones entre las variables, de modo que los resultados no pueden trasladarse a estudiantes reales. **Prueba consultada más de una vez.** Después de la primera corrida se cambiaron el tipo de árboles y el umbral medio usando solo 2025, pero ya se conocían cifras de 2026; el resultado puede ser algo optimista. **Dependencia.** La prueba de McNemar supone observaciones independientes y aquí cada estudiante aporta varias, por lo que sus valores *p* son aproximados. **Una sola institución.** No se evaluaron colegios de otro tamaño. **Efecto no medido.** Se sabe si el modelo acierta, no si avisar mejora las notas. Tampoco se evaluó con tutores si las explicaciones coinciden con su criterio. **Servicio en la nube.** No se midieron la predicción ni el uso simultáneo en las instalaciones publicadas.
 
 # Conclusiones
 
 Con datos sintéticos, un conjunto de árboles monótonos superó a un motor de reglas para identificar el riesgo académico dentro del bimestre. La ventaja está en la precisión de los avisos; no se demostró una mayor sensibilidad ni una detección más temprana, y tampoco que la conducta y las llamadas a Dirección aporten a la predicción.
 
-Separar la predicción en un servicio propio permitió impedir que reciba datos personales y reemplazarlo por reglas cuando falla. El siguiente paso es repetir el protocolo, sin cambiarlo, con datos reales autorizados y anonimizados, y medir si las alertas atendidas cambian el resultado del bimestre.
+Separar la predicción en un servicio propio permitió impedir que reciba datos personales y reemplazarlo por reglas cuando falla. El mismo código funciona en un servidor virtual y repartido entre dos nubes. El siguiente paso es repetir el protocolo, sin cambiarlo, con datos reales autorizados y anonimizados, y medir si las alertas atendidas cambian el resultado del bimestre.
 
 ## !Contribución de los autores
 
