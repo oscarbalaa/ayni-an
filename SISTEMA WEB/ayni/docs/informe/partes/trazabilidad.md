@@ -76,11 +76,11 @@ Los 82 requisitos funcionales están implementados y tienen pruebas automáticas
 | RF-72 | Calcular el riesgo con el motor de reglas si la IA no está disponible | Implementado | 9 pruebas: MotorIaTest, test_ia |
 | RF-73 | Enviar a la IA solo indicadores numéricos y rechazar cualquier dato personal | Implementado | 9 pruebas: MotorIaTest, test_ia |
 | RF-74 | Configurar nombre, logo, contacto, misión e idioma del colegio y mostrarlos en la portada, el ingreso y el menú | Implementado | 27 pruebas: PortalTest, nube, m15-colegio |
-| RF-75 | Atender varios colegios con datos separados: ninguno ve ni cambia lo de otro | Implementado | 8 pruebas: ColegiosTest |
-| RF-76 | Mostrar los planes solo en la versión Cloud; la versión web no los tiene | Implementado | 34 pruebas: PortalTest, nube, test_suscripciones, m15-colegio |
-| RF-77 | Abrir una cuenta de exploración gratis con un enlace personal de un solo uso | Implementado | 23 pruebas: nube, test_suscripciones |
-| RF-78 | Contratar, renovar o mejorar un plan con un pago simulado que no pide datos de tarjeta | Implementado | 23 pruebas: nube, test_suscripciones |
-| RF-79 | Aplicar los límites del plan: estudiantes, aulas, espacio y predicciones | Implementado | 31 pruebas: ColegiosTest, nube, test_suscripciones |
-| RF-80 | Al vencer el plan, permitir consultar y exportar durante 40 días, avisar y luego eliminar el espacio | Implementado | 31 pruebas: ColegiosTest, nube, test_suscripciones |
-| RF-81 | Guardar logos, materiales y entregas en un servicio de archivos, con objetos en la nube | Implementado | 11 pruebas: PortalTest, test_archivos |
-| RF-82 | Identificar cada petición con una traza y publicar el estado y las métricas de cada servicio | Implementado | 23 pruebas: PortalTest, test_archivos, test_ia, test_suscripciones |
+| RF-75 | Atender varios colegios con datos separados: ninguno ve ni cambia lo de otro | Implementado | 9 pruebas: ColegiosTest |
+| RF-76 | Mostrar los planes solo en la versión Cloud; la versión web no los tiene | Implementado | 35 pruebas: PortalTest, nube, test_suscripciones, m15-colegio |
+| RF-77 | Abrir una cuenta de exploración gratis con un enlace personal de un solo uso | Implementado | 24 pruebas: nube, test_suscripciones |
+| RF-78 | Contratar, renovar o mejorar un plan con un pago simulado que no pide datos de tarjeta | Implementado | 24 pruebas: nube, test_suscripciones |
+| RF-79 | Aplicar los límites del plan: estudiantes, aulas, espacio y predicciones | Implementado | 33 pruebas: ColegiosTest, nube, test_suscripciones |
+| RF-80 | Al vencer el plan, permitir consultar y exportar durante 40 días, avisar y luego eliminar el espacio | Implementado | 33 pruebas: ColegiosTest, nube, test_suscripciones |
+| RF-81 | Guardar logos, materiales y entregas en un servicio de archivos, con objetos en la nube | Implementado | 12 pruebas: PortalTest, test_archivos |
+| RF-82 | Identificar cada petición con una traza y publicar el estado y las métricas de cada servicio | Implementado | 25 pruebas: PortalTest, test_archivos, test_ia, test_suscripciones |
